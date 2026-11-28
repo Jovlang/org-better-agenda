@@ -275,6 +275,15 @@ DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
      (tb 1)
      (t nil))))
 
+(defun org-better-agenda-cmp-waiting-last (a b)
+  "Sort WAITING entries after other tasks in agenda entries A and B."
+  (let ((wa (equal (get-text-property 0 'todo-state a) "WAITING"))
+        (wb (equal (get-text-property 0 'todo-state b) "WAITING")))
+    (cond
+     ((eq wa wb) nil)
+     (wa 1)
+     (t -1))))
+
 (defun org-better-agenda-cmp-allday-first (a b)
   "Sort all-day agenda entries before timed entries."
   (let ((ta (get-text-property 0 'time-of-day a))
@@ -506,7 +515,11 @@ Uses the `time-of-day' text property rather than layout heuristics."
                   '(user-defined-up priority-down category-keep))))))
      (tags-todo "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\""
                 ((org-agenda-overriding-header
-                  ,(org-better-agenda--str 'someday-header)))))))
+                  ,(org-better-agenda--str 'someday-header))
+                 (org-agenda-cmp-user-defined
+                  #'org-better-agenda-cmp-waiting-last)
+                 (org-agenda-sorting-strategy
+                  '(user-defined-up priority-down category-keep)))))))
 
 (defun org-better-agenda-setup ()
   "Register the \"g\" agenda command and apply language-specific settings.
