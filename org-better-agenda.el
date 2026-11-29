@@ -289,6 +289,20 @@ DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
      (wa 1)
      (t -1))))
 
+(defun org-better-agenda-cmp-todo-state (a b)
+  "Sort NEXT first and SOMEDAY last among TODO entries A and B."
+  (let* ((rank (lambda (entry)
+                 (pcase (get-text-property 0 'todo-state entry)
+                   ("NEXT" 0)
+                   ("SOMEDAY" 2)
+                   (_ 1))))
+         (ra (funcall rank a))
+         (rb (funcall rank b)))
+    (cond
+     ((< ra rb) -1)
+     ((> ra rb) 1)
+     (t nil))))
+
 (defun org-better-agenda-cmp-allday-first (a b)
   "Sort all-day agenda entries before timed entries."
   (let ((ta (get-text-property 0 'time-of-day a))
@@ -523,8 +537,10 @@ Uses the `time-of-day' text property rather than layout heuristics."
      (tags-todo "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING"
                 ((org-agenda-overriding-header
                   ,(org-better-agenda--str 'someday-header))
+                 (org-agenda-cmp-user-defined
+                  #'org-better-agenda-cmp-todo-state)
                  (org-agenda-sorting-strategy
-                  '(priority-down category-keep))))
+                  '(user-defined-up priority-down category-keep))))
      (tags-todo "/!WAITING"
            ((org-agenda-overriding-header
              ,(org-better-agenda--str 'waiting-header))
