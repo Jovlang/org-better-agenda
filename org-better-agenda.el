@@ -39,6 +39,7 @@
            (must-do-header    . "Must do")
            (someday-header    . "When I have time")
            (waiting-header    . "When the universe has time")
+           (someday-list-header    . "When I feel like it")
            (view-title        . "Tasks")))
     (no . ((months        . ["" "januar" "februar" "mars" "april" "mai" "juni"
                               "juli" "august" "september" "oktober" "november" "desember"])
@@ -55,6 +56,7 @@
            (must-do-header    . "Må gjøres")
            (someday-header    . "Når jeg har tid")
            (waiting-header    . "Når universet har tid")
+           (someday-list-header    . "Når jeg har lyst")
            (view-title        . "Oppgaver")))
     (it . ((months        . ["" "gennaio" "febbraio" "marzo" "aprile" "maggio" "giugno"
                               "luglio" "agosto" "settembre" "ottobre" "novembre" "dicembre"])
@@ -71,6 +73,7 @@
            (must-do-header    . "Da fare")
            (someday-header    . "Quando ho tempo")
            (waiting-header    . "Quando l’universo ha tempo")
+           (someday-list-header    . "Quando ne ho voglia")
            (view-title        . "Attività")))
     (de . ((months        . ["" "Januar" "Februar" "März" "April" "Mai" "Juni"
                               "Juli" "August" "September" "Oktober" "November" "Dezember"])
@@ -87,6 +90,7 @@
            (must-do-header    . "Zu erledigen")
            (someday-header    . "Wenn ich Zeit habe")
            (waiting-header    . "Wenn das Universum Zeit hat")
+           (someday-list-header    . "Wenn ich Lust habe")
            (view-title        . "Aufgaben"))))
   "Per-language string table for org-better-agenda.
 Each entry is a cons of a language symbol and an alist of string keys.
@@ -95,7 +99,7 @@ variable.  Required keys: months (vector of 13 strings, index 0 unused),
 day-names (vector of 7 strings, Sunday first), deadline-label,
 scheduled-label, deadline-today, deadline-future, deadline-past,
 scheduled-today, scheduled-past, now-label, must-do-header,
-someday-header, waiting-header, view-title."
+someday-header, waiting-header, someday-list-header, view-title."
   :type 'alist
   :group 'org-better-agenda)
 
@@ -422,7 +426,8 @@ Uses the `time-of-day' text property rather than layout heuristics."
                      (line-beginning-position) (line-end-position))
                     (list (org-better-agenda--str 'must-do-header)
                           (org-better-agenda--str 'someday-header)
-                          (org-better-agenda--str 'waiting-header)))
+                          (org-better-agenda--str 'waiting-header)
+                          (org-better-agenda--str 'someday-list-header)))
             (setq section-start (point)))
            ((or (get-text-property (point) 'org-marker)
                 (get-text-property (point) 'org-hd-marker))
@@ -511,8 +516,9 @@ Uses the `time-of-day' text property rather than layout heuristics."
 ;;; Custom commands
 
 ;; "Must do": unfinished entries with a DEADLINE, with or without a TODO keyword.
-;; "When I have time": non-WAITING tasks without dates.
+;; "When I have time": tasks without dates, excluding WAITING and SOMEDAY.
 ;; "When the universe has time": all WAITING tasks.
+;; "When I feel like it": all SOMEDAY tasks, in the final section.
 (defun org-better-agenda--build-command ()
   "Return the \"g\" agenda command spec for the current language."
   `("g" ,(org-better-agenda--str 'view-title)
@@ -534,7 +540,7 @@ Uses the `time-of-day' text property rather than layout heuristics."
                   #'org-better-agenda-cmp-earliest-date)
                  (org-agenda-sorting-strategy
                   '(user-defined-up priority-down category-keep))))))
-     (tags-todo "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING"
+     (tags-todo "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY"
                 ((org-agenda-overriding-header
                   ,(org-better-agenda--str 'someday-header))
                  (org-agenda-cmp-user-defined
@@ -545,7 +551,12 @@ Uses the `time-of-day' text property rather than layout heuristics."
            ((org-agenda-overriding-header
              ,(org-better-agenda--str 'waiting-header))
             (org-agenda-sorting-strategy
-             '(priority-down category-keep)))))))
+             '(priority-down category-keep))))
+     (tags-todo "/!SOMEDAY"
+                ((org-agenda-overriding-header
+                  ,(org-better-agenda--str 'someday-list-header))
+                 (org-agenda-sorting-strategy
+                  '(priority-down category-keep)))))))
 
 (defun org-better-agenda-setup ()
   "Register the \"g\" agenda command and apply language-specific settings.
