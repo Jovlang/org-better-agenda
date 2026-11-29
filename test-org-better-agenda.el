@@ -180,6 +180,43 @@ the buffer is not killed out from under the marker during BODY."
         (kill-buffer (get-file-buffer file)))
       (delete-file file))))
 
+(ert-deftest ora/waiting/own-section ()
+  "WAITING tasks with and without dates belong in their own section."
+  (let ((file (make-temp-file "ora-waiting-" nil ".org"))
+        (org-agenda-buffer-name "*ora-waiting-test*")
+        (org-better-agenda-language 'no)
+        (org-better-agenda-show-upcoming-deadlines t))
+    (unwind-protect
+        (progn
+          (with-temp-file file
+            (insert "#+TODO: TODO WAITING | DONE\n"
+                    "* TODO Ordinary task\n"
+                    "* WAITING Undated wait\n"
+                    "* WAITING Dated wait\nDEADLINE: "
+                    (format-time-string "<%Y-%m-%d %a>"
+                                        (time-add (current-time) (days-to-time 90)))
+                    "\n* DONE Finished task\n"))
+          (let ((org-agenda-files (list file)))
+            (org-better-agenda)
+            (with-current-buffer org-agenda-buffer-name
+              (goto-char (point-min))
+              (re-search-forward "^Når universet har tid$")
+              (should-not (string-match-p "Global list of TODO items"
+                                          (buffer-string)))
+              (let ((before (buffer-substring-no-properties (point-min)
+                                                           (match-beginning 0)))
+                    (waiting (buffer-substring-no-properties (point) (point-max))))
+                (should (string-match-p "Ordinary task" before))
+                (should-not (string-match-p "Undated wait\\|Dated wait" before))
+                (should (string-match-p "Undated wait" waiting))
+                (should (string-match-p "Dated wait" waiting))
+                (should-not (string-match-p "Ordinary task\\|Finished task" waiting))))))
+      (when (get-buffer org-agenda-buffer-name)
+        (kill-buffer org-agenda-buffer-name))
+      (when (get-file-buffer file)
+        (kill-buffer (get-file-buffer file)))
+      (delete-file file))))
+
 ;;; org-better-agenda-format-date — English (default)
 
 (ert-deftest ora/format-date/normal ()
