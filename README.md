@@ -2,6 +2,8 @@
 
 Emacs package providing a custom `org-agenda` view with opinionated sorting and highlighting.
 
+![[demo.png]]
+
 ## Features
 
 - **30-day agenda** starting today, with all-day events sorted before timed entries; press `V` to cycle through 7, 14, and 30 days
