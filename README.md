@@ -5,10 +5,14 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 ## Features
 
 - **30-day agenda** starting today, with all-day events sorted before timed entries; press `V` to cycle through 7, 14, and 30 days
-- **"Must do" section** — overdue deadlines and deadlines within the next 365 days, sorted by earliest date
-- **"When I have time" section** — tasks without any date
+- **"Must do" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by the earlier of their scheduled date and deadline
+- **"When I have time" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING` and `SOMEDAY`; `NEXT` tasks sort first
+- **"When the universe has time" section** — all `WAITING` tasks, including dated ones
+- **"When I feel like it" section** — all `SOMEDAY` tasks, in the final section
+- Deadline countdowns such as `7d` or `-2d`, colored by urgency: up to 7 days (including overdue), 8–14 days, 15–90 days, and more than 90 days
 - Custom faces for timed entries, all-day events, deadline dates, and scheduled dates
-- Integrates with `org-modern` for styling
+- Hides empty calendar dates and removes the calendar block when it has no entries
+- Integrates with `org-modern` for styling when installed
 - **Multilingual** — English, Norwegian, Italian, and German built in
 - Optional recommended config with capture templates, keybindings, and Everforest-style colors
 
@@ -16,7 +20,7 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 
 - Emacs 28+
 - [org-mode](https://orgmode.org/)
-- [org-modern](https://github.com/minad/org-modern)
+- Optional: [org-modern](https://github.com/minad/org-modern) for additional styling
 
 ## Installation
 
@@ -38,15 +42,69 @@ Clone the repo and add it to your load path:
 
 ## Usage
 
+Set the Org files to include in your agenda:
+
+```emacs-lisp
+(setq org-agenda-files '("~/org/tasks.org" "~/org/events.org"))
+```
+
+Open the view with:
+
 ```
 M-x org-better-agenda
 ```
+
+The package also registers `g` in the standard `M-x org-agenda` dispatcher.
 
 Or bind it to a key:
 
 ```emacs-lisp
 (global-set-key (kbd "C-c a") #'org-better-agenda)
 ```
+
+### Task states
+
+The package recognizes the literal TODO keywords `NEXT`, `WAITING`, and
+`SOMEDAY`, but does not define them. To use those states, configure them in
+Org before opening your files, for example:
+
+```emacs-lisp
+(setq org-todo-keywords
+      '((sequence "TODO(t)" "NEXT(n)" "WAITING(w)" "SOMEDAY(s)" "|" "DONE(d)")))
+```
+
+The recommended capture templates create `TODO` tasks. The `t` template is
+named "Someday task", but creates an undated `TODO`, so it appears in
+"When I have time". Change its state to `SOMEDAY` to put it in
+"When I feel like it".
+
+## Customization
+
+Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `org-better-agenda-span` | `30` | Calendar span in days; `V` cycles through 7, 14, and 30 |
+| `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Must do" section; hiding it leaves calendar deadlines visible |
+| `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Must do"; `nil` shows all deadlines, and overdue deadlines remain visible |
+| `org-better-agenda-language` | `'en` | Language for section headings, dates, and agenda labels |
+
+For example:
+
+```emacs-lisp
+(setq org-better-agenda-span 14
+      org-better-agenda-must-do-deadline-days 90)
+```
+
+Reopen with `M-x org-better-agenda` to use the current options. Run
+`M-x org-better-agenda-setup` to update the registered `g` dispatcher command
+after changing options with `setq`.
+
+Loading the package also changes shared Org agenda settings, including date
+formatting, prefixes, sorting in its custom view, tag visibility, the time grid,
+and deadline warnings. Tags are hidden by default and deadline advance
+warnings in the calendar are disabled (`org-deadline-warning-days` is `0`).
+The finalize hook and `V` binding apply to Org agenda buffers generally.
 
 ## Language
 
@@ -66,6 +124,9 @@ Set `org-better-agenda-language` before loading the package (or call
 ;; German
 (setq org-better-agenda-language 'de)
 ```
+
+You can customize `org-better-agenda-language-setup` to override translations
+or add languages. `org-better-agenda-toggle-language` cycles through its entries.
 
 ## Recommended config
 
@@ -112,12 +173,16 @@ Captured entries go to the file set by `org-better-agenda-inbox-file` (default: 
 
 ### Keybindings
 
+`V` is provided by the main package. The other bindings below are installed
+by the recommended config:
+
 | Key | Command |
 |---|---|
+| `V` | Cycle the calendar span through 7, 14, and 30 days |
 | `d` | Set deadline (`org-agenda-deadline`) |
 | `s` | Schedule (`org-agenda-schedule`) |
 | `e` | Change timestamp at point (`org-agenda-date-prompt`) |
-| `\` | Set tags (`org-agenda-set-tags`) |
+| `,` | Set tags (`org-agenda-set-tags`) |
 | `T` | Toggle tag display |
 | `D` | Toggle the upcoming deadlines (Must do) section |
 | `L` | Cycle through available languages |
@@ -129,6 +194,14 @@ by default. Deadlines still appear in the calendar.
 ### Colors
 
 Face settings are tuned for [Everforest](https://github.com/sainnhe/everforest)-style themes.
+
+## Development
+
+Run the ERT test suite from the repository directory:
+
+```sh
+emacs -Q --batch -L . -l test-org-better-agenda.el -f ert-run-tests-batch-and-exit
+```
 
 ## License
 
