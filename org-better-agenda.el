@@ -127,6 +127,11 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
   :type 'boolean
   :group 'org-better-agenda)
 
+(defcustom org-better-agenda-show-someday t
+  "Whether to show the When I feel like it section of SOMEDAY tasks."
+  :type 'boolean
+  :group 'org-better-agenda)
+
 (defcustom org-better-agenda-must-do-deadline-days 365
   "Maximum days ahead to show deadline items in the Must do section.
 Overdue deadlines are still shown.  Set to nil to show all deadlines."
@@ -489,6 +494,16 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (setq org-agenda-remove-tags (not org-agenda-remove-tags))
   (org-agenda-redo-all))
 
+(defun org-better-agenda-toggle-someday ()
+  "Toggle the SOMEDAY section and refresh the agenda."
+  (interactive)
+  (setq org-better-agenda-show-someday
+        (not org-better-agenda-show-someday))
+  (org-better-agenda-setup)
+  (org-better-agenda))
+
+(define-key org-agenda-mode-map (kbd "S") #'org-better-agenda-toggle-someday)
+
 ;;; Agenda display settings
 
 (with-eval-after-load 'org-agenda
@@ -552,11 +567,12 @@ Uses the `time-of-day' text property rather than layout heuristics."
              ,(org-better-agenda--str 'waiting-header))
             (org-agenda-sorting-strategy
              '(priority-down category-keep))))
-     (tags-todo "/!SOMEDAY"
-                ((org-agenda-overriding-header
-                  ,(org-better-agenda--str 'someday-list-header))
-                 (org-agenda-sorting-strategy
-                  '(priority-down category-keep)))))))
+     ,@(when org-better-agenda-show-someday
+         `((tags-todo "/!SOMEDAY"
+                     ((org-agenda-overriding-header
+                       ,(org-better-agenda--str 'someday-list-header))
+                      (org-agenda-sorting-strategy
+                       '(priority-down category-keep)))))))))
 
 (defun org-better-agenda-setup ()
   "Register the \"g\" agenda command and apply language-specific settings.

@@ -88,6 +88,7 @@ Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
 |---|---|---|
 | `org-better-agenda-span` | `30` | Calendar span in days; `V` cycles through 7, 14, and 30 |
 | `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Must do" section; hiding it leaves calendar deadlines visible |
+| `org-better-agenda-show-someday` | `t` | Show the "When I feel like it" section of `SOMEDAY` tasks |
 | `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Must do"; `nil` shows all deadlines, and overdue deadlines remain visible |
 | `org-better-agenda-language` | `'en` | Language for section headings, dates, and agenda labels |
 
@@ -106,7 +107,7 @@ Loading the package also changes shared Org agenda settings, including date
 formatting, prefixes, sorting in its custom view, tag visibility, the time grid,
 and deadline warnings. Tags are hidden by default and deadline advance
 warnings in the calendar are disabled (`org-deadline-warning-days` is `0`).
-The finalize hook and `V` binding apply to Org agenda buffers generally.
+The finalize hook and `V` and `S` bindings apply to Org agenda buffers generally.
 
 ## Language
 
@@ -175,12 +176,13 @@ Captured entries go to the file set by `org-better-agenda-inbox-file` (default: 
 
 ### Keybindings
 
-`V` is provided by the main package. The other bindings below are installed
+`V` and `S` are provided by the main package. The other bindings below are installed
 by the recommended config:
 
 | Key | Command |
 |---|---|
 | `V` | Cycle the calendar span through 7, 14, and 30 days |
+| `S` | Toggle the someday (When I feel like it) section |
 | `d` | Set deadline (`org-agenda-deadline`) |
 | `s` | Schedule (`org-agenda-schedule`) |
 | `e` | Change timestamp at point (`org-agenda-date-prompt`) |
@@ -192,6 +194,9 @@ by the recommended config:
 You can also run `M-x org-better-agenda-toggle-upcoming-deadlines`.
 Set `org-better-agenda-show-upcoming-deadlines` to `nil` to hide this section
 by default. Deadlines still appear in the calendar.
+
+Use `S` or `M-x org-better-agenda-toggle-someday` to toggle the `SOMEDAY`
+section. Set `org-better-agenda-show-someday` to `nil` to hide it by default.
 
 ### Colors
 

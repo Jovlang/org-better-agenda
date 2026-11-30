@@ -156,6 +156,45 @@ the buffer is not killed out from under the marker during BODY."
         (kill-buffer (get-file-buffer file)))
       (delete-file file))))
 
+(ert-deftest ora/someday/toggle-visibility ()
+  "S hides and restores SOMEDAY tasks without hiding other task sections."
+  (let ((file (make-temp-file "ora-someday-" nil ".org"))
+        (org-agenda-buffer-name "*ora-someday-test*")
+        (org-better-agenda-language 'en)
+        (org-better-agenda-show-someday t)
+        (org-agenda-custom-commands nil))
+    (unwind-protect
+        (progn
+          (with-temp-file file
+            (insert "#+TODO: TODO WAITING SOMEDAY | DONE\n"
+                    "* TODO Ordinary task\n"
+                    "* WAITING Pending reply\n"
+                    "* SOMEDAY Learn pottery\n"))
+          (let ((org-agenda-files (list file)))
+            (org-better-agenda)
+            (with-current-buffer org-agenda-buffer-name
+              (should (string-match-p "When I feel like it" (buffer-string)))
+              (should (string-match-p "Learn pottery" (buffer-string)))
+              (call-interactively (key-binding (kbd "S"))))
+            (should-not org-better-agenda-show-someday)
+            ;; The registered dispatcher must also respect the hidden state.
+            (org-agenda nil "g")
+            (with-current-buffer org-agenda-buffer-name
+              (should-not (string-match-p "When I feel like it\\|Learn pottery"
+                                          (buffer-string)))
+              (should (string-match-p "Ordinary task" (buffer-string)))
+              (should (string-match-p "Pending reply" (buffer-string)))
+              (call-interactively (key-binding (kbd "S"))))
+            (should org-better-agenda-show-someday)
+            (with-current-buffer org-agenda-buffer-name
+              (should (string-match-p "When I feel like it" (buffer-string)))
+              (should (string-match-p "Learn pottery" (buffer-string))))))
+      (when (get-buffer org-agenda-buffer-name)
+        (kill-buffer org-agenda-buffer-name))
+      (when (get-file-buffer file)
+        (kill-buffer (get-file-buffer file)))
+      (delete-file file))))
+
 (ert-deftest ora/calendar/deadline-without-todo ()
   "A heading without a TODO keyword appears on its deadline date."
   (let ((file (make-temp-file "ora-calendar-" nil ".org"))
