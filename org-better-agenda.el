@@ -478,8 +478,6 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda)
   (message "Agenda span: %d days" org-better-agenda-span))
 
-(define-key org-agenda-mode-map (kbd "V") #'org-better-agenda-cycle-span)
-
 (defun org-better-agenda-toggle-upcoming-deadlines ()
   "Toggle the Must do deadlines section and refresh the agenda."
   (interactive)
@@ -501,8 +499,6 @@ Uses the `time-of-day' text property rather than layout heuristics."
         (not org-better-agenda-show-someday))
   (org-better-agenda-setup)
   (org-better-agenda))
-
-(define-key org-agenda-mode-map (kbd "S") #'org-better-agenda-toggle-someday)
 
 ;;; Agenda display settings
 

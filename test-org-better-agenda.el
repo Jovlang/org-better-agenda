@@ -157,7 +157,7 @@ the buffer is not killed out from under the marker during BODY."
       (delete-file file))))
 
 (ert-deftest ora/someday/toggle-visibility ()
-  "S hides and restores SOMEDAY tasks without hiding other task sections."
+  "Toggling hides and restores SOMEDAY tasks without hiding other sections."
   (let ((file (make-temp-file "ora-someday-" nil ".org"))
         (org-agenda-buffer-name "*ora-someday-test*")
         (org-better-agenda-language 'en)
@@ -175,7 +175,7 @@ the buffer is not killed out from under the marker during BODY."
             (with-current-buffer org-agenda-buffer-name
               (should (string-match-p "When I feel like it" (buffer-string)))
               (should (string-match-p "Learn pottery" (buffer-string)))
-              (call-interactively (key-binding (kbd "S"))))
+              (call-interactively #'org-better-agenda-toggle-someday))
             (should-not org-better-agenda-show-someday)
             ;; The registered dispatcher must also respect the hidden state.
             (org-agenda nil "g")
@@ -184,7 +184,7 @@ the buffer is not killed out from under the marker during BODY."
                                           (buffer-string)))
               (should (string-match-p "Ordinary task" (buffer-string)))
               (should (string-match-p "Pending reply" (buffer-string)))
-              (call-interactively (key-binding (kbd "S"))))
+              (call-interactively #'org-better-agenda-toggle-someday))
             (should org-better-agenda-show-someday)
             (with-current-buffer org-agenda-buffer-name
               (should (string-match-p "When I feel like it" (buffer-string)))

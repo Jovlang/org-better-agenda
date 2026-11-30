@@ -83,6 +83,8 @@ PROMPT overrides the minibuffer prompt string."
 ;;; Keybindings
 
 (with-eval-after-load 'org-agenda
+  (define-key org-agenda-mode-map (kbd "V") #'org-better-agenda-cycle-span)
+  (define-key org-agenda-mode-map (kbd "S") #'org-better-agenda-toggle-someday)
   (define-key org-agenda-mode-map (kbd ",") #'org-agenda-set-tags)
   (define-key org-agenda-mode-map (kbd "d") #'org-agenda-deadline)
   (define-key org-agenda-mode-map (kbd "s") #'org-agenda-schedule)

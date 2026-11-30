@@ -6,7 +6,7 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 
 ## Features
 
-- **30-day agenda** starting today, with all-day events sorted before timed entries; press `V` to cycle through 7, 14, and 30 days
+- **30-day agenda** starting today, with all-day events sorted before timed entries; the recommended config binds `V` to cycle through 7, 14, and 30 days
 - **"Must do" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by the earlier of their scheduled date and deadline
 - **"When I have time" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING` and `SOMEDAY`; `NEXT` tasks sort first
 - **"When the universe has time" section** — all `WAITING` tasks, including dated ones
@@ -107,7 +107,8 @@ Loading the package also changes shared Org agenda settings, including date
 formatting, prefixes, sorting in its custom view, tag visibility, the time grid,
 and deadline warnings. Tags are hidden by default and deadline advance
 warnings in the calendar are disabled (`org-deadline-warning-days` is `0`).
-The finalize hook and `V` and `S` bindings apply to Org agenda buffers generally.
+The finalize hook applies to Org agenda buffers generally. Keybindings are
+installed only by the recommended config.
 
 ## Language
 
@@ -176,8 +177,8 @@ Captured entries go to the file set by `org-better-agenda-inbox-file` (default: 
 
 ### Keybindings
 
-`V` and `S` are provided by the main package. The other bindings below are installed
-by the recommended config:
+All bindings below are installed by the recommended config in
+`org-agenda-mode-map`. The main package provides the commands without binding keys:
 
 | Key | Command |
 |---|---|
