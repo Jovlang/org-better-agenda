@@ -2,7 +2,7 @@
 
 Emacs package providing a custom `org-agenda` view with opinionated sorting and highlighting.
 
-![[demo.png]]
+![Org-Better-Agenda demo](demo.png)
 
 ## Features
 
