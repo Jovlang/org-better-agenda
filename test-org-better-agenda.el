@@ -88,6 +88,54 @@ the buffer is not killed out from under the marker during BODY."
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name)))))
 
+(ert-deftest ora/undated/hide-empty-section ()
+  "Hide only empty undated blocks, in every language and on agenda refresh."
+  (dolist (language '(en no it de))
+    (dolist (show-deadlines '(t nil))
+      (let ((file (make-temp-file "ora-undated-" nil ".org"))
+            (org-agenda-buffer-name "*ora-undated-test*")
+            (org-better-agenda-language language)
+            (org-better-agenda-show-upcoming-deadlines show-deadlines)
+            (org-better-agenda-show-someday t))
+        (unwind-protect
+            (progn
+              (with-temp-file file
+                (insert "#+TODO: TODO WAITING SOMEDAY | DONE\n"
+                        "* TODO Ordinary task\n"
+                        "* WAITING Pending reply\n"
+                        "* SOMEDAY Learn pottery\n"))
+              (let ((org-agenda-files (list file)))
+                (org-better-agenda)
+                (with-current-buffer org-agenda-buffer-name
+                  (should (string-match-p
+                           (regexp-quote (org-better-agenda--str 'someday-header))
+                           (buffer-string)))
+                  (should (string-match-p "Ordinary task" (buffer-string))))
+                (with-current-buffer (get-file-buffer file)
+                  (goto-char (point-min))
+                  (re-search-forward "^\\* TODO Ordinary task$")
+                  (replace-match "* DONE Ordinary task")
+                  (save-buffer))
+                (with-current-buffer org-agenda-buffer-name
+                  (org-agenda-redo-all)
+                  (should-not (string-match-p
+                               (regexp-quote (org-better-agenda--str 'someday-header))
+                               (buffer-string)))
+                  (should-not (string-match-p "Ordinary task" (buffer-string)))
+                  (should (string-match-p "Pending reply" (buffer-string)))
+                  (should (string-match-p "Learn pottery" (buffer-string)))
+                  (should-not (string-match-p "─+\n[ \t\n]*─+" (buffer-string)))
+                  (unless show-deadlines
+                    (should (string-prefix-p
+                             (org-better-agenda--str 'waiting-header)
+                             (buffer-substring-no-properties
+                              (point-min) (point-max))))))))
+          (when (get-buffer org-agenda-buffer-name)
+            (kill-buffer org-agenda-buffer-name))
+          (when (get-file-buffer file)
+            (kill-buffer (get-file-buffer file)))
+          (delete-file file))))))
+
 (ert-deftest ora/deadlines/includes-headings-without-todo ()
   "Include plain and TODO headings, but exclude done and distant entries."
   (let ((file (make-temp-file "ora-deadlines-" nil ".org"))
