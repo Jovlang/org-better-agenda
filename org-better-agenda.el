@@ -421,30 +421,6 @@ Uses the `time-of-day' text property rather than layout heuristics."
 
 ;;; Finalize hook
 
-(defun org-better-agenda--remove-empty-calendar-separator ()
-  "Remove an empty calendar block and its separator before the task sections."
-  (save-excursion
-    (save-restriction
-      (widen)
-      (goto-char (point-min))
-      (let (calendar-entry section-start)
-        (while (and (not section-start) (not (eobp)))
-          (cond
-           ((member (buffer-substring-no-properties
-                     (line-beginning-position) (line-end-position))
-                    (list (org-better-agenda--str 'must-do-header)
-                          (org-better-agenda--str 'someday-header)
-                          (org-better-agenda--str 'waiting-header)
-                          (org-better-agenda--str 'someday-list-header)))
-            (setq section-start (point)))
-           ((or (get-text-property (point) 'org-marker)
-                (get-text-property (point) 'org-hd-marker))
-            (setq calendar-entry t)))
-          (forward-line 1))
-        (when (and section-start (not calendar-entry))
-          (let ((inhibit-read-only t))
-            (delete-region (point-min) section-start)))))))
-
 (defun org-better-agenda-finalize ()
   "Apply custom styling after agenda generation."
   (org-better-agenda-highlight-allday)
@@ -452,8 +428,7 @@ Uses the `time-of-day' text property rather than layout heuristics."
     (org-modern-agenda))
   (org-better-agenda-highlight-times)
   (org-better-agenda-highlight-date-info)
-  (org-better-agenda-highlight-days-left)
-  (org-better-agenda--remove-empty-calendar-separator))
+  (org-better-agenda-highlight-days-left))
 
 (add-hook 'org-agenda-finalize-hook #'org-better-agenda-finalize)
 
@@ -529,16 +504,28 @@ Uses the `time-of-day' text property rather than layout heuristics."
 
 ;;; Custom commands
 
-(defun org-better-agenda--undated-block (match)
-  "Add the undated TODO block for MATCH if Org renders any entries."
+(defun org-better-agenda--nonempty-block (renderer)
+  "Apply RENDERER and keep its agenda block only if it contains entries.
+RENDERER is a function followed by its arguments."
   (widen)
   (let ((start (point-max)))
-    (org-tags-view '(4) match)
+    (apply (car renderer) (cdr renderer))
     ;; Org narrows to the block after inserting its separator.
-    (unless (text-property-not-all (point-min) (point-max) 'org-hd-marker nil)
+    (unless (or (text-property-not-all (point-min) (point-max) 'org-hd-marker nil)
+                (text-property-not-all (point-min) (point-max) 'org-marker nil)
+                (save-excursion
+                  (goto-char (point-min))
+                  (text-property-search-forward 'type "diary" t)))
       (widen)
       (let ((inhibit-read-only t))
         (delete-region start (point-max))))))
+
+(defun org-better-agenda--keep-empty-agenda-refreshable (_match)
+  "Give Org a place for its redo property when every block is empty."
+  (widen)
+  (when (= (point-min) (point-max))
+    (let ((inhibit-read-only t))
+      (insert "\n"))))
 
 ;; "Must do": unfinished entries with a DEADLINE, with or without a TODO keyword.
 ;; "When I have time": tasks without dates, excluding WAITING and SOMEDAY.
@@ -547,43 +534,45 @@ Uses the `time-of-day' text property rather than layout heuristics."
 (defun org-better-agenda--build-command ()
   "Return the \"g\" agenda command spec for the current language."
   `("g" ,(org-better-agenda--str 'view-title)
-    ((agenda ""
-             ((org-agenda-span ,org-better-agenda-span)
-              (org-agenda-start-day "+0d")
-              (org-agenda-start-on-weekday nil)
-              (org-agenda-overriding-header "")
-              (org-agenda-entry-types '(:deadline :scheduled :timestamp :sexp))
-              (org-agenda-cmp-user-defined #'org-better-agenda-cmp-allday-first)
-              (org-agenda-sorting-strategy '(user-defined-up time-up))))
+    ((org-better-agenda--nonempty-block '(call-interactively org-agenda-list)
+      ((org-agenda-span ,org-better-agenda-span)
+       (org-agenda-start-day "+0d")
+       (org-agenda-start-on-weekday nil)
+       (org-agenda-overriding-header "")
+       (org-agenda-entry-types '(:deadline :scheduled :timestamp :sexp))
+       (org-agenda-cmp-user-defined #'org-better-agenda-cmp-allday-first)
+       (org-agenda-sorting-strategy '(user-defined-up time-up))))
      ,@(when org-better-agenda-show-upcoming-deadlines
-         `((tags "+DEADLINE<>\"\""
-                ((org-agenda-overriding-header
-                  ,(org-better-agenda--str 'must-do-header))
-                 (org-agenda-skip-function
-                  #'org-better-agenda--skip-deadline-entry)
-                 (org-agenda-cmp-user-defined
-                  #'org-better-agenda-cmp-earliest-date)
-                 (org-agenda-sorting-strategy
-                  '(user-defined-up priority-down category-keep))))))
-     (org-better-agenda--undated-block
-      "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY"
+         `((org-better-agenda--nonempty-block
+            (list #'org-tags-view current-prefix-arg "+DEADLINE<>\"\"")
+            ((org-agenda-overriding-header
+              ,(org-better-agenda--str 'must-do-header))
+             (org-agenda-skip-function
+              #'org-better-agenda--skip-deadline-entry)
+             (org-agenda-cmp-user-defined
+              #'org-better-agenda-cmp-earliest-date)
+             (org-agenda-sorting-strategy
+              '(user-defined-up priority-down category-keep))))))
+     (org-better-agenda--nonempty-block
+      '(org-tags-view (4) "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY")
       ((org-agenda-overriding-header
         ,(org-better-agenda--str 'someday-header))
        (org-agenda-cmp-user-defined
         #'org-better-agenda-cmp-todo-state)
        (org-agenda-sorting-strategy
         '(user-defined-up priority-down category-keep))))
-     (tags-todo "/!WAITING"
-           ((org-agenda-overriding-header
-             ,(org-better-agenda--str 'waiting-header))
-            (org-agenda-sorting-strategy
-             '(priority-down category-keep))))
+     (org-better-agenda--nonempty-block '(org-tags-view (4) "/!WAITING")
+      ((org-agenda-overriding-header
+        ,(org-better-agenda--str 'waiting-header))
+       (org-agenda-sorting-strategy
+        '(priority-down category-keep))))
      ,@(when org-better-agenda-show-someday
-         `((tags-todo "/!SOMEDAY"
-                     ((org-agenda-overriding-header
-                       ,(org-better-agenda--str 'someday-list-header))
-                      (org-agenda-sorting-strategy
-                       '(priority-down category-keep)))))))))
+         `((org-better-agenda--nonempty-block '(org-tags-view (4) "/!SOMEDAY")
+            ((org-agenda-overriding-header
+              ,(org-better-agenda--str 'someday-list-header))
+             (org-agenda-sorting-strategy
+              '(priority-down category-keep))))))
+     (org-better-agenda--keep-empty-agenda-refreshable nil))))
 
 (defun org-better-agenda-setup ()
   "Register the \"g\" agenda command and apply language-specific settings.

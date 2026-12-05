@@ -60,33 +60,39 @@ the buffer is not killed out from under the marker during BODY."
                      `(when (buffer-live-p ,bs) (kill-buffer ,bs)))
                    buf-syms)))))
 
-;;; Calendar entries
+;;; Agenda blocks
 
-(ert-deftest ora/calendar/norwegian-someday-leading-separator ()
-  "Remove the separator even when the section header has no Org properties."
-  (let ((org-better-agenda-language 'no))
-    (with-temp-buffer
-      (insert "────────────────────\nNår jeg har tid\n   TODO Hackheim åpen dag\n")
-      (org-better-agenda--remove-empty-calendar-separator)
-      (should (equal (buffer-string)
-                     "Når jeg har tid\n   TODO Hackheim åpen dag\n")))))
-
-(ert-deftest ora/calendar/empty-range-has-no-leading-separator ()
-  "Empty calendar headers and separators disappear even with all dates shown."
-  (let ((org-agenda-files nil)
-        (org-agenda-buffer-name "*ora-empty-calendar-test*")
+(ert-deftest ora/agenda/empty-blocks-and-refresh ()
+  "Omit all empty blocks and let an empty agenda refresh."
+  (let* ((file (make-temp-file "ora-empty-" nil ".org"))
+        (org-agenda-files (list file))
+        (org-agenda-buffer-name "*ora-empty-test*")
         (org-agenda-show-all-dates t)
+        (org-agenda-block-separator "== section separator ==")
         (org-better-agenda-language 'en)
-        (org-better-agenda-show-upcoming-deadlines t))
+        (org-better-agenda-show-upcoming-deadlines t)
+        (org-better-agenda-show-someday t))
     (unwind-protect
         (progn
           (org-better-agenda)
           (with-current-buffer org-agenda-buffer-name
-            (should (string-prefix-p "Must do\n"
-                                     (buffer-substring-no-properties
-                                      (point-min) (point-max))))))
+            (should (string-blank-p (buffer-string))))
+          (with-current-buffer (get-file-buffer file)
+            (insert "* TODO Read notes\n")
+            (save-buffer))
+          (with-current-buffer org-agenda-buffer-name
+            (org-agenda-redo-all)
+            (let ((agenda (buffer-string)))
+              (should (string-prefix-p "When I have time\n" agenda))
+              (should (string-match-p "Read notes" agenda))
+              (should-not (string-match-p
+                           "Must do\\|When the universe has time\\|When I feel like it\\|== section separator =="
+                           agenda)))))
       (when (get-buffer org-agenda-buffer-name)
-        (kill-buffer org-agenda-buffer-name)))))
+        (kill-buffer org-agenda-buffer-name))
+      (when (get-file-buffer file)
+        (kill-buffer (get-file-buffer file)))
+      (delete-file file))))
 
 (ert-deftest ora/undated/hide-empty-section ()
   "Omit empty undated blocks during construction, even on agenda refresh."
@@ -94,8 +100,7 @@ the buffer is not killed out from under the marker during BODY."
     (dolist (show-deadlines '(t nil))
       (let ((file (make-temp-file "ora-undated-" nil ".org"))
             (org-agenda-buffer-name "*ora-undated-test*")
-            (org-agenda-finalize-hook
-             '(org-better-agenda--remove-empty-calendar-separator))
+            (org-agenda-finalize-hook nil)
             (org-better-agenda-language language)
             (org-better-agenda-show-upcoming-deadlines show-deadlines)
             (org-better-agenda-show-someday t))
@@ -127,11 +132,9 @@ the buffer is not killed out from under the marker during BODY."
                   (should (string-match-p "Pending reply" (buffer-string)))
                   (should (string-match-p "Learn pottery" (buffer-string)))
                   (should-not (string-match-p "─+\n[ \t\n]*─+" (buffer-string)))
-                  (unless show-deadlines
-                    (should (string-prefix-p
-                             (org-better-agenda--str 'waiting-header)
-                             (buffer-substring-no-properties
-                              (point-min) (point-max))))))))
+                  (should (string-prefix-p
+                           (org-better-agenda--str 'waiting-header)
+                           (buffer-string))))))
           (when (get-buffer org-agenda-buffer-name)
             (kill-buffer org-agenda-buffer-name))
           (when (get-file-buffer file)
