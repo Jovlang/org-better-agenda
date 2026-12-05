@@ -7,6 +7,9 @@
 ;; Multilingual support (currently English, Norwegian, Italian, German).
 ;; Requires org and org-agenda.  Integrates with org-modern if available.
 
+;;; Author: Jovlang
+;;; Assisted-by: Codex
+
 ;;; Code:
 
 (require 'org)
@@ -418,51 +421,6 @@ Uses the `time-of-day' text property rather than layout heuristics."
 
 ;;; Finalize hook
 
-(defun org-better-agenda--remove-empty-undated-section ()
-  "Remove the localized When I have time block when it contains no entries."
-  (save-excursion
-    (save-restriction
-      (widen)
-      (goto-char (point-min))
-      (let* ((header (org-better-agenda--str 'someday-header))
-             (separator (cond
-                         ((characterp org-agenda-block-separator)
-                          (concat (regexp-quote
-                                   (char-to-string org-agenda-block-separator)) "+"))
-                         ((stringp org-agenda-block-separator)
-                          (regexp-quote org-agenda-block-separator))))
-             (boundary (concat "^\\(?:"
-                               (regexp-opt
-                                (mapcar #'org-better-agenda--str
-                                        '(must-do-header waiting-header
-                                          someday-list-header)))
-                               (when separator (concat "\\|" separator))
-                               "\\)$")))
-        (when (re-search-forward (concat "^" (regexp-quote header) "$") nil t)
-          (let ((start (line-beginning-position))
-                (end (save-excursion
-                       (forward-line 1)
-                       (if (re-search-forward boundary nil t)
-                           (line-beginning-position)
-                         (point-max))))
-                entry)
-            (forward-line 1)
-            (while (< (point) end)
-              (when (or (get-text-property (point) 'org-marker)
-                        (get-text-property (point) 'org-hd-marker))
-                (setq entry t))
-              (forward-line 1))
-            (unless entry
-              (goto-char start)
-              (skip-chars-backward " \t\n")
-              (when (and separator
-                         (save-excursion
-                           (beginning-of-line)
-                           (looking-at (concat "^" separator "$"))))
-                (setq start (line-beginning-position)))
-              (let ((inhibit-read-only t))
-                (delete-region start end)))))))))
-
 (defun org-better-agenda--remove-empty-calendar-separator ()
   "Remove an empty calendar block and its separator before the task sections."
   (save-excursion
@@ -495,7 +453,6 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda-highlight-times)
   (org-better-agenda-highlight-date-info)
   (org-better-agenda-highlight-days-left)
-  (org-better-agenda--remove-empty-undated-section)
   (org-better-agenda--remove-empty-calendar-separator))
 
 (add-hook 'org-agenda-finalize-hook #'org-better-agenda-finalize)
@@ -572,6 +529,17 @@ Uses the `time-of-day' text property rather than layout heuristics."
 
 ;;; Custom commands
 
+(defun org-better-agenda--undated-block (match)
+  "Add the undated TODO block for MATCH if Org renders any entries."
+  (widen)
+  (let ((start (point-max)))
+    (org-tags-view '(4) match)
+    ;; Org narrows to the block after inserting its separator.
+    (unless (text-property-not-all (point-min) (point-max) 'org-hd-marker nil)
+      (widen)
+      (let ((inhibit-read-only t))
+        (delete-region start (point-max))))))
+
 ;; "Must do": unfinished entries with a DEADLINE, with or without a TODO keyword.
 ;; "When I have time": tasks without dates, excluding WAITING and SOMEDAY.
 ;; "When the universe has time": all WAITING tasks.
@@ -597,13 +565,14 @@ Uses the `time-of-day' text property rather than layout heuristics."
                   #'org-better-agenda-cmp-earliest-date)
                  (org-agenda-sorting-strategy
                   '(user-defined-up priority-down category-keep))))))
-     (tags-todo "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY"
-                ((org-agenda-overriding-header
-                  ,(org-better-agenda--str 'someday-header))
-                 (org-agenda-cmp-user-defined
-                  #'org-better-agenda-cmp-todo-state)
-                 (org-agenda-sorting-strategy
-                  '(user-defined-up priority-down category-keep))))
+     (org-better-agenda--undated-block
+      "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY"
+      ((org-agenda-overriding-header
+        ,(org-better-agenda--str 'someday-header))
+       (org-agenda-cmp-user-defined
+        #'org-better-agenda-cmp-todo-state)
+       (org-agenda-sorting-strategy
+        '(user-defined-up priority-down category-keep))))
      (tags-todo "/!WAITING"
            ((org-agenda-overriding-header
              ,(org-better-agenda--str 'waiting-header))

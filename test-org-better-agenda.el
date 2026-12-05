@@ -89,11 +89,13 @@ the buffer is not killed out from under the marker during BODY."
         (kill-buffer org-agenda-buffer-name)))))
 
 (ert-deftest ora/undated/hide-empty-section ()
-  "Hide only empty undated blocks, in every language and on agenda refresh."
+  "Omit empty undated blocks during construction, even on agenda refresh."
   (dolist (language '(en no it de))
     (dolist (show-deadlines '(t nil))
       (let ((file (make-temp-file "ora-undated-" nil ".org"))
             (org-agenda-buffer-name "*ora-undated-test*")
+            (org-agenda-finalize-hook
+             '(org-better-agenda--remove-empty-calendar-separator))
             (org-better-agenda-language language)
             (org-better-agenda-show-upcoming-deadlines show-deadlines)
             (org-better-agenda-show-someday t))
@@ -183,7 +185,8 @@ the buffer is not killed out from under the marker during BODY."
         (progn
           (with-temp-file file
             (insert "* TODO Submit application\nDEADLINE: "
-                    (format-time-string "<%Y-%m-%d %a>") "\n"))
+                    (format-time-string "<%Y-%m-%d %a>") "\n"
+                    "* TODO Read notes\n"))
           (let ((org-agenda-files (list file)))
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
