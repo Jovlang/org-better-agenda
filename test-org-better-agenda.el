@@ -1,7 +1,7 @@
-;;; org-better-agenda-test.el --- ERT tests for org-better-agenda -*- lexical-binding: t; -*-
+;;; test-org-better-agenda.el --- ERT tests for org-better-agenda -*- lexical-binding: t; -*-
 
 ;;; Commentary:
-;; Run with: emacs -batch -L . -l org-better-agenda-test.el -f ert-run-tests-batch-and-exit
+;; Run the suite in batch mode.  See README.md for the Emacs command.
 
 ;;; Code:
 
@@ -36,7 +36,8 @@ The buffer is killed on exit; do not capture markers from this macro."
      ,@body))
 
 (defmacro ora-test--with-live-org-buffers (bindings &rest body)
-  "Bind (VAR CONTENT) pairs to live markers, run BODY, then kill the buffers.
+  "Run BODY with (VAR CONTENT) pairs in BINDINGS bound to live markers.
+Kill the buffers after running BODY.
 Each VAR receives a marker at the first position of a persistent org buffer so
 the buffer is not killed out from under the marker during BODY."
   (declare (indent 1))
@@ -62,13 +63,42 @@ the buffer is not killed out from under the marker during BODY."
 
 ;;; Agenda blocks
 
+(ert-deftest ora/agenda/settings-are-scoped-to-custom-view ()
+  "Keep standard agenda settings and an existing dispatcher command intact."
+  (let* ((file (make-temp-file "ora-scoped-" nil ".org" "* TODO Read notes :reading:\n"))
+         (org-agenda-files (list file))
+         (org-agenda-buffer-name "*ora-scoped-test*")
+         (org-agenda-custom-commands '(("g" "My tasks" ((alltodo "")))))
+         (org-agenda-remove-tags nil)
+         (org-better-agenda-hide-tags t))
+    (unwind-protect
+        (progn
+          (org-better-agenda-setup)
+          (should (equal (assoc "g" org-agenda-custom-commands)
+                         '("g" "My tasks" ((alltodo "")))))
+          (org-better-agenda)
+          (with-current-buffer org-agenda-buffer-name
+            (should-not (string-match-p ":reading:" (buffer-string)))
+            (org-better-agenda-toggle-tags)
+            (should (string-match-p ":reading:" (buffer-string)))
+            (org-better-agenda-toggle-tags)
+            (should-not (string-match-p ":reading:" (buffer-string))))
+          (should-not org-agenda-remove-tags)
+          (org-agenda nil "g")
+          (with-current-buffer org-agenda-buffer-name
+            (should-not (get-text-property (point-min) 'org-better-agenda-view))
+            (should (string-match-p ":reading:" (buffer-string)))))
+      (when (get-buffer org-agenda-buffer-name)
+        (kill-buffer org-agenda-buffer-name))
+      (when (get-file-buffer file)
+        (kill-buffer (get-file-buffer file)))
+      (delete-file file))))
+
 (ert-deftest ora/agenda/empty-blocks-and-refresh ()
   "Omit all empty blocks and let an empty agenda refresh."
   (let* ((file (make-temp-file "ora-empty-" nil ".org"))
         (org-agenda-files (list file))
         (org-agenda-buffer-name "*ora-empty-test*")
-        (org-agenda-show-all-dates t)
-        (org-agenda-block-separator "== section separator ==")
         (org-better-agenda-language 'en)
         (org-better-agenda-show-upcoming-deadlines t)
         (org-better-agenda-show-someday t))
@@ -86,7 +116,7 @@ the buffer is not killed out from under the marker during BODY."
               (should (string-prefix-p "When I have time\n" agenda))
               (should (string-match-p "Read notes" agenda))
               (should-not (string-match-p
-                           "Must do\\|When the universe has time\\|When I feel like it\\|== section separator =="
+                           "Must do\\|When the universe has time\\|When I feel like it\\|^─"
                            agenda)))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
@@ -325,7 +355,7 @@ the buffer is not killed out from under the marker during BODY."
   (should (equal (org-better-agenda-format-date "<2026-12-31 Thu>") "31 December")))
 
 (ert-deftest ora/format-date/malformed-returns-nil ()
-  "A bad timestamp must not error — condition-case returns nil."
+  "A bad timestamp must return nil."
   (should (null (org-better-agenda-format-date "not-a-date"))))
 
 (ert-deftest ora/format-date/with-time-component ()
@@ -677,5 +707,5 @@ the buffer is not killed out from under the marker during BODY."
       (should (string-match-p "Montag" result))
       (should (string-match-p "W16"    result)))))
 
-(provide 'org-better-agenda-test)
-;;; org-better-agenda-test.el ends here
+(provide 'test-org-better-agenda)
+;;; test-org-better-agenda.el ends here

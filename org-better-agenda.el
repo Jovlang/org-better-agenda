@@ -1,20 +1,22 @@
 ;;; org-better-agenda.el --- Custom org-agenda view -*- lexical-binding: t; -*-
 
 ;; SPDX-License-Identifier: GPL-3.0-or-later
+;; Author: Jovlang <code@jovlang.net>
+;; Assisted-by: Codex (OpenAI GPT-6)
+;; Version: 0.1.0
+;; URL: https://github.com/Jovlang/org-better-agenda
+;; Package-Requires: ((emacs "28.1") (org "9.5"))
+;; Keywords: outlines, calendar
 
 ;;; Commentary:
 ;; Custom agenda view with opinionated sorting and highlighting.
 ;; Multilingual support (currently English, Norwegian, Italian, German).
 ;; Requires org and org-agenda.  Integrates with org-modern if available.
 
-;;; Author: Jovlang
-;;; Assisted-by: Codex
-
 ;;; Code:
 
 (require 'org)
 (require 'org-agenda)
-(require 'org-modern nil t)             ; soft dependency — used if present
 
 ;;; Customization group
 
@@ -108,7 +110,8 @@ someday-header, waiting-header, someday-list-header, view-title."
 
 (defcustom org-better-agenda-language 'en
   "Language for agenda labels and date formatting.
-Supported values: `en' (English), `no' (Norwegian), `it' (Italian), `de' (German).
+Supported values are `en' (English), `no' (Norwegian),
+`it' (Italian), and `de' (German).
 After changing this interactively, call `org-better-agenda-setup' to apply."
   :type '(choice (const :tag "English" en)
                  (const :tag "Norwegian" no)
@@ -132,6 +135,11 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
 
 (defcustom org-better-agenda-show-someday t
   "Whether to show the When I feel like it section of SOMEDAY tasks."
+  :type 'boolean
+  :group 'org-better-agenda)
+
+(defcustom org-better-agenda-hide-tags t
+  "Whether to hide tags in the Org Better Agenda view."
   :type 'boolean
   :group 'org-better-agenda)
 
@@ -212,25 +220,17 @@ Shows both dates when present, separated by \" · \"."
     (string-join parts " · ")))
 
 (defun org-better-agenda-entry-days-left ()
-  "Return DEADLINE/SCHEDULED info showing days remaining as a colored Nd string."
-  (let* ((el        (org-element-at-point))
-         (dl-ts     (org-element-property :deadline el))
-         (sc-ts     (org-element-property :scheduled el))
-         (deadline  (when dl-ts (org-element-property :raw-value dl-ts)))
-         (scheduled (when sc-ts (org-element-property :raw-value sc-ts)))
-         (parts
-          (delq nil
-                (list
-                 (when deadline
-                   (let ((days (org-better-agenda--days-until deadline)))
-                     (when days (format "%3s" (format "%dd" days)))))))))
-    (string-join parts " · ")))
-
+  "Return the deadline countdown for the current entry."
+  (let* ((timestamp (org-element-property :deadline (org-element-at-point)))
+         (deadline (when timestamp (org-element-property :raw-value timestamp))))
+    (if-let ((days (org-better-agenda--days-until deadline)))
+        (format "%3s" (format "%dd" days))
+      "")))
 
 ;;; Agenda date header
 
 (defun org-better-agenda-format-date-header (date)
-  "Format DATE for the org-agenda date header using the current language.
+  "Format DATE for the `org-agenda' date header using the current language.
 DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
 `org-agenda-format-date-aligned' but uses localized day and month names."
   (require 'cal-iso)
@@ -316,7 +316,7 @@ DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
      (t nil))))
 
 (defun org-better-agenda-cmp-allday-first (a b)
-  "Sort all-day agenda entries before timed entries."
+  "Compare agenda entries A and B, sorting all-day entries first."
   (let ((ta (get-text-property 0 'time-of-day a))
         (tb (get-text-property 0 'time-of-day b)))
     (cond
@@ -424,13 +424,12 @@ Uses the `time-of-day' text property rather than layout heuristics."
 (defun org-better-agenda-finalize ()
   "Apply custom styling after agenda generation."
   (org-better-agenda-highlight-allday)
-  (when (fboundp 'org-modern-agenda)
+  (when (and (require 'org-modern nil t)
+             (fboundp 'org-modern-agenda))
     (org-modern-agenda))
   (org-better-agenda-highlight-times)
   (org-better-agenda-highlight-date-info)
   (org-better-agenda-highlight-days-left))
-
-(add-hook 'org-agenda-finalize-hook #'org-better-agenda-finalize)
 
 ;;; Language toggle
 
@@ -465,10 +464,12 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda))
 
 (defun org-better-agenda-toggle-tags ()
-  "Toggle tag display in the agenda and refresh."
+  "Toggle tag display in the Org Better Agenda view and refresh."
   (interactive)
-  (setq org-agenda-remove-tags (not org-agenda-remove-tags))
-  (org-agenda-redo-all))
+  (setq org-better-agenda-hide-tags (not org-better-agenda-hide-tags))
+  (if (get-text-property (point-min) 'org-better-agenda-view)
+      (org-agenda-redo-all)
+    (org-better-agenda)))
 
 (defun org-better-agenda-toggle-someday ()
   "Toggle the SOMEDAY section and refresh the agenda."
@@ -478,34 +479,10 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda-setup)
   (org-better-agenda))
 
-;;; Agenda display settings
-
-(with-eval-after-load 'org-agenda
-  (setq org-agenda-show-all-dates nil
-        org-agenda-skip-scheduled-if-done t
-        org-agenda-skip-deadline-if-done t
-        org-deadline-warning-days 0
-        org-agenda-scheduled-leaders '("" "")
-        org-agenda-block-separator ?─
-        org-agenda-tags-column 45
-        org-tags-column 0
-        org-agenda-remove-tags t
-        org-agenda-format-date #'org-better-agenda-format-date-header
-        org-agenda-time-grid
-        '((daily today require-timed)
-          (800 1200 1600 2000)
-          "  ·  "
-          "────────────────")
-        org-agenda-prefix-format
-        '((agenda . "  %-12t %s")
-          (todo   . " %i ")
-          (tags   . " %i %(org-better-agenda-entry-days-left) ")
-          (search . " %i "))))
-
 ;;; Custom commands
 
 (defun org-better-agenda--nonempty-block (renderer)
-  "Apply RENDERER and keep its agenda block only if it contains entries.
+  "Run RENDERER, retaining any nonempty agenda block.
 RENDERER is a function followed by its arguments."
   (widen)
   (let ((start (point-max)))
@@ -520,12 +497,14 @@ RENDERER is a function followed by its arguments."
       (let ((inhibit-read-only t))
         (delete-region start (point-max))))))
 
-(defun org-better-agenda--keep-empty-agenda-refreshable (_match)
-  "Give Org a place for its redo property when every block is empty."
+(defun org-better-agenda--finish-view (_match)
+  "Identify this agenda buffer and leave room for Org's redo property."
   (widen)
-  (when (= (point-min) (point-max))
-    (let ((inhibit-read-only t))
-      (insert "\n"))))
+  (let ((inhibit-read-only t))
+    (when (= (point-min) (point-max))
+      (insert "\n"))
+    (put-text-property (point-min) (1+ (point-min))
+                       'org-better-agenda-view t)))
 
 ;; "Must do": unfinished entries with a DEADLINE, with or without a TODO keyword.
 ;; "When I have time": tasks without dates, excluding WAITING and SOMEDAY.
@@ -572,36 +551,56 @@ RENDERER is a function followed by its arguments."
               ,(org-better-agenda--str 'someday-list-header))
              (org-agenda-sorting-strategy
               '(priority-down category-keep))))))
-     (org-better-agenda--keep-empty-agenda-refreshable nil))))
+     (org-better-agenda--finish-view nil))
+    ((org-agenda-show-all-dates nil)
+     (org-agenda-skip-scheduled-if-done t)
+     (org-agenda-skip-deadline-if-done t)
+     (org-deadline-warning-days 0)
+     (org-agenda-block-separator ?─)
+     (org-agenda-tags-column 45)
+     (org-agenda-remove-tags org-better-agenda-hide-tags)
+     (org-agenda-format-date #'org-better-agenda-format-date-header)
+     (org-agenda-current-time-string
+      (format "◀ %s ──────────" (org-better-agenda--str 'now-label)))
+     (org-agenda-deadline-leaders
+      (mapcar #'org-better-agenda--str
+              '(deadline-today deadline-future deadline-past)))
+     (org-agenda-scheduled-leaders
+      (mapcar #'org-better-agenda--str '(scheduled-today scheduled-past)))
+     (org-agenda-time-grid
+      '((daily today require-timed)
+        (800 1200 1600 2000)
+        "  ·  "
+        "────────────────"))
+     (org-agenda-prefix-format
+      '((agenda . "  %-12t %s")
+        (todo   . " %i ")
+        (tags   . " %i %(org-better-agenda-entry-days-left) ")
+        (search . " %i ")))
+     (org-agenda-finalize-hook
+      (cons #'org-better-agenda-finalize org-agenda-finalize-hook)))))
 
 (defun org-better-agenda-setup ()
-  "Register the \"g\" agenda command and apply language-specific settings.
-Call this after changing `org-better-agenda-language' if you want the
-command available in the standard org-agenda dispatcher (\\[org-agenda])."
-  (setq org-agenda-custom-commands
-        (assoc-delete-all "g" org-agenda-custom-commands))
-  (add-to-list 'org-agenda-custom-commands
-               (org-better-agenda--build-command))
-  (setq org-agenda-current-time-string
-        (format "◀ %s ──────────" (org-better-agenda--str 'now-label)))
-  (setq org-agenda-deadline-leaders
-        (list (org-better-agenda--str 'deadline-today)
-              (org-better-agenda--str 'deadline-future)
-              (org-better-agenda--str 'deadline-past)))
-  (setq org-agenda-scheduled-leaders
-        (list (org-better-agenda--str 'scheduled-today)
-              (org-better-agenda--str 'scheduled-past))))
+  "Register or update this package's \"g\" command in `org-agenda'.
+Keep an existing \"g\" command defined by the user."
+  (interactive)
+  (let ((command (assoc "g" org-agenda-custom-commands)))
+    (cond
+     ((null command)
+      (push (org-better-agenda--build-command) org-agenda-custom-commands))
+     ((and (listp (nth 2 command))
+           (assq 'org-better-agenda--finish-view (nth 2 command)))
+      (setq org-agenda-custom-commands
+            (cons (org-better-agenda--build-command)
+                  (remove command org-agenda-custom-commands)))))))
 
 ;;; Entry point
 
+;;;###autoload
 (defun org-better-agenda ()
-  "Open the custom agenda view."
+  "Open the Org Better Agenda view."
   (interactive)
-  ;; Build the command inline so it always reflects the current language,
-  ;; regardless of when setup was last called.
-  (let ((org-agenda-custom-commands (list (org-better-agenda--build-command)))
-        (org-agenda-current-time-string
-         (format "◀ %s ──────────" (org-better-agenda--str 'now-label))))
+  (let ((org-agenda-custom-commands (list (org-better-agenda--build-command))))
     (org-agenda nil "g")))
 
 ;;; Initialize

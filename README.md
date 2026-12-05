@@ -20,11 +20,26 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 
 ## Requirements
 
-- Emacs 28+
-- [org-mode](https://orgmode.org/)
+- Emacs 28.1+
+- [Org mode](https://orgmode.org/) 9.5+
 - Optional: [org-modern](https://github.com/minad/org-modern) for additional styling
 
 ## Installation
+
+### MELPA
+
+Once `org-better-agenda` is available on [MELPA](https://melpa.org/), add
+the archive to your Emacs configuration if you haven't set it up yet.
+
+```emacs-lisp
+(require 'package)
+(add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
+```
+
+Run `M-x package-refresh-contents`, then
+`M-x package-install RET org-better-agenda RET`. Open the view with
+`M-x org-better-agenda`, which loads the package on first use. Use the
+manual installation below until the package appears in the archive.
 
 ### Manual
 
@@ -56,7 +71,9 @@ Open the view with:
 M-x org-better-agenda
 ```
 
-The package also registers `g` in the standard `M-x org-agenda` dispatcher.
+On load, the package registers `g` in the standard `M-x org-agenda`
+dispatcher if the key is available. Add `(require 'org-better-agenda)` to
+your init file to make the dispatcher entry available at startup.
 
 Or bind it to a key:
 
@@ -89,6 +106,7 @@ Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
 | `org-better-agenda-span` | `30` | Calendar span in days; `V` cycles through 7, 14, and 30 |
 | `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Must do" section; hiding it leaves calendar deadlines visible |
 | `org-better-agenda-show-someday` | `t` | Show the "When I feel like it" section of `SOMEDAY` tasks |
+| `org-better-agenda-hide-tags` | `t` | Hide tags in this view |
 | `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Must do"; `nil` shows all deadlines, and overdue deadlines remain visible |
 | `org-better-agenda-language` | `'en` | Language for section headings, dates, and agenda labels |
 
@@ -103,12 +121,10 @@ Reopen with `M-x org-better-agenda` to use the current options. Run
 `M-x org-better-agenda-setup` to update the registered `g` dispatcher command
 after changing options with `setq`.
 
-Loading the package also changes shared Org agenda settings, including date
-formatting, prefixes, sorting in its custom view, tag visibility, the time grid,
-and deadline warnings. Tags are hidden by default and deadline advance
-warnings in the calendar are disabled (`org-deadline-warning-days` is `0`).
-The finalize hook applies to Org agenda buffers generally. Keybindings are
-installed only by the recommended config.
+Date formatting, prefixes, tag visibility, the time grid, and styling apply
+to the Org Better Agenda view. Its calendar shows deadlines on their due
+dates, without advance warnings. The recommended config installs keybindings
+in `org-agenda-mode-map`.
 
 ## Language
 
@@ -134,7 +150,8 @@ or add languages. `org-better-agenda-toggle-language` cycles through its entries
 
 ## Recommended config
 
-`recommended-config-for-org-better-agenda.el` is recommended if you're new to Org-Agenda and want to get started quickly. Load it after the main package:
+`recommended-config-for-org-better-agenda.el` is available in the Git
+repository. Put it on your load path and load it after the main package:
 
 ```emacs-lisp
 (require 'recommended-config-for-org-better-agenda)

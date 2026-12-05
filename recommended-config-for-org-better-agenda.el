@@ -10,8 +10,11 @@
 
 ;;; Code:
 
+(require 'org-better-agenda)
+
 ;;; Capture templates
 
+(defvar org-capture-templates)
 (defvar org-time-was-given nil)
 (defvar org-end-time-was-given nil)
 
