@@ -2,7 +2,7 @@
 
 ;; SPDX-License-Identifier: GPL-3.0-or-later
 ;; Author: Jovlang <code@jovlang.net>
-;; Assisted-by: Codex (OpenAI GPT-6)
+;; Assisted-by: Codex:GPT-6.2
 ;; Version: 0.1.0
 ;; URL: https://github.com/Jovlang/org-better-agenda
 ;; Package-Requires: ((emacs "28.1") (org "9.5"))
