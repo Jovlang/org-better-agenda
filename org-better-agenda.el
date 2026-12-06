@@ -228,7 +228,7 @@ Shows both dates when present, separated by \" · \"."
   "Return the deadline countdown for the current entry."
   (let* ((timestamp (org-element-property :deadline (org-element-at-point)))
          (deadline (when timestamp (org-element-property :raw-value timestamp))))
-    (if-let ((days (org-better-agenda--days-until deadline)))
+    (if-let* ((days (org-better-agenda--days-until deadline)))
         (format "%3s" (format "%dd" days))
       "")))
 
