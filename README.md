@@ -105,6 +105,7 @@ Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
 |---|---|---|
 | `org-better-agenda-span` | `30` | Calendar span in days; `V` cycles through 7, 14, and 30 |
 | `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Must do" section; hiding it leaves calendar deadlines visible |
+| `org-better-agenda-show-waiting` | `t` | Show the "When the universe has time" section of `WAITING` tasks |
 | `org-better-agenda-show-someday` | `t` | Show the "When I feel like it" section of `SOMEDAY` tasks |
 | `org-better-agenda-hide-tags` | `t` | Hide tags in this view |
 | `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Must do"; `nil` shows all deadlines, and overdue deadlines remain visible |
@@ -200,6 +201,7 @@ All bindings below are installed by the recommended config in
 | Key | Command |
 |---|---|
 | `V` | Cycle the calendar span through 7, 14, and 30 days |
+| `W` | Toggle the Waiting (When the universe has time) section |
 | `S` | Toggle the someday (When I feel like it) section |
 | `d` | Set deadline (`org-agenda-deadline`) |
 | `s` | Schedule (`org-agenda-schedule`) |
@@ -212,6 +214,10 @@ All bindings below are installed by the recommended config in
 You can also run `M-x org-better-agenda-toggle-upcoming-deadlines`.
 Set `org-better-agenda-show-upcoming-deadlines` to `nil` to hide this section
 by default. Deadlines still appear in the calendar.
+
+Use `W` or `M-x org-better-agenda-toggle-waiting` to toggle the `WAITING`
+section. Set `org-better-agenda-show-waiting` to `nil` to hide it by default.
+Dated `WAITING` entries still appear in the calendar.
 
 Use `S` or `M-x org-better-agenda-toggle-someday` to toggle the `SOMEDAY`
 section. Set `org-better-agenda-show-someday` to `nil` to hide it by default.

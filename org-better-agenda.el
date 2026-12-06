@@ -133,6 +133,11 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
   :type 'boolean
   :group 'org-better-agenda)
 
+(defcustom org-better-agenda-show-waiting t
+  "Whether to show the When the universe has time section of WAITING tasks."
+  :type 'boolean
+  :group 'org-better-agenda)
+
 (defcustom org-better-agenda-show-someday t
   "Whether to show the When I feel like it section of SOMEDAY tasks."
   :type 'boolean
@@ -471,6 +476,14 @@ Uses the `time-of-day' text property rather than layout heuristics."
       (org-agenda-redo-all)
     (org-better-agenda)))
 
+(defun org-better-agenda-toggle-waiting ()
+  "Toggle the WAITING section and refresh the agenda."
+  (interactive)
+  (setq org-better-agenda-show-waiting
+        (not org-better-agenda-show-waiting))
+  (org-better-agenda-setup)
+  (org-better-agenda))
+
 (defun org-better-agenda-toggle-someday ()
   "Toggle the SOMEDAY section and refresh the agenda."
   (interactive)
@@ -540,11 +553,12 @@ RENDERER is a function followed by its arguments."
         #'org-better-agenda-cmp-todo-state)
        (org-agenda-sorting-strategy
         '(user-defined-up priority-down category-keep))))
-     (org-better-agenda--nonempty-block '(org-tags-view (4) "/!WAITING")
-      ((org-agenda-overriding-header
-        ,(org-better-agenda--str 'waiting-header))
-       (org-agenda-sorting-strategy
-        '(priority-down category-keep))))
+     ,@(when org-better-agenda-show-waiting
+         `((org-better-agenda--nonempty-block '(org-tags-view (4) "/!WAITING")
+            ((org-agenda-overriding-header
+              ,(org-better-agenda--str 'waiting-header))
+             (org-agenda-sorting-strategy
+              '(priority-down category-keep))))))
      ,@(when org-better-agenda-show-someday
          `((org-better-agenda--nonempty-block '(org-tags-view (4) "/!SOMEDAY")
             ((org-agenda-overriding-header
