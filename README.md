@@ -92,10 +92,7 @@ Org before opening your files, for example:
       '((sequence "TODO(t)" "NEXT(n)" "WAITING(w)" "SOMEDAY(s)" "|" "DONE(d)")))
 ```
 
-The recommended capture templates create `TODO` tasks. The `t` template is
-named "Someday task", but creates an undated `TODO`, so it appears in
-"When I have time". Change its state to `SOMEDAY` to put it in
-"When I feel like it".
+The recommended capture templates create `TODO` tasks.
 
 ## Customization
 
