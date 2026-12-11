@@ -144,7 +144,7 @@ Set `org-better-agenda-language` before loading the package (or call
 ```
 
 You can customize `org-better-agenda-language-setup` to override translations
-or add languages. `org-better-agenda-toggle-language` cycles through its entries.
+or add languages. `org-better-agenda-cycle-languages` cycles through its entries.
 
 ## Recommended config
 

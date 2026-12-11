@@ -436,9 +436,9 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda-highlight-date-info)
   (org-better-agenda-highlight-days-left))
 
-;;; Language toggle
+;;; Language cycling
 
-(defun org-better-agenda-toggle-language ()
+(defun org-better-agenda-cycle-languages ()
   "Cycle through available languages and refresh the agenda."
   (interactive)
   (let* ((langs (mapcar #'car org-better-agenda-language-setup))
@@ -448,6 +448,9 @@ Uses the `time-of-day' text property rather than layout heuristics."
     (org-better-agenda-setup)
     (org-better-agenda)
     (message "Language switched to %s" new-lang)))
+
+(define-obsolete-function-alias 'org-better-agenda-toggle-language
+  #'org-better-agenda-cycle-languages "0.1.0")
 
 ;;; Tags toggle
 
