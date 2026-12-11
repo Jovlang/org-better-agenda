@@ -31,6 +31,19 @@ PROMPT overrides the minibuffer prompt string."
             (if repeater (concat " " repeater) "")
             ">")))
 
+(defun org-better-agenda--capture-task (&rest fields)
+  "Prompt for a task status and dates for the Org planning FIELDS."
+  (let* ((status (completing-read "Task status: "
+                                  '("TODO" "NEXT" "WAITING" "SOMEDAY" "DONE")
+                                  nil t nil nil "TODO"))
+         (planning
+          (mapconcat (lambda (field)
+                       (concat field ": "
+                               (org-better-agenda--read-timestamp
+                                nil (concat (capitalize field) ": "))))
+                     fields " ")))
+    (concat "* " status " %?\n" (when fields (concat planning "\n")))))
+
 (defcustom org-better-agenda-inbox-file "~/inbox.org"
   "Path to the org inbox file used by the recommended capture templates."
   :type 'file
@@ -38,33 +51,24 @@ PROMPT overrides the minibuffer prompt string."
 
 (add-to-list 'org-agenda-files org-better-agenda-inbox-file)
 
+;; Adapted from Mediant's mediant-capture-templates.el.
 (dolist (template
          `(("t" "Task" entry
             (file+headline ,org-better-agenda-inbox-file "Tasks")
-            "* TODO %?\n")
+            (function org-better-agenda--capture-task))
            ("d" "Task with deadline" entry
             (file+headline ,org-better-agenda-inbox-file "Tasks")
             (function ,(lambda ()
-                         (concat "* TODO %?\nDEADLINE: "
-                                 (org-better-agenda--read-timestamp nil "Deadline: ")
-                                 "\n"))))
+                         (org-better-agenda--capture-task "DEADLINE"))))
            ("s" "Scheduled task" entry
             (file+headline ,org-better-agenda-inbox-file "Tasks")
             (function ,(lambda ()
-                         (concat "* TODO %?\nSCHEDULED: "
-                                 (org-better-agenda--read-timestamp nil "Scheduled: ")
-                                 "\n"))))
-           ;; Note: DEADLINE and SCHEDULED must be on the same line (separated
-           ;; by a space) for org to parse them as planning info.  On separate
-           ;; lines, org treats the second as a plain active timestamp in the
-           ;; entry body, which breaks agenda rendering.
+                         (org-better-agenda--capture-task "SCHEDULED"))))
+           ;; Keep both dates on one line so Org parses them as planning info.
            ("b" "Scheduled task with deadline" entry
             (file+headline ,org-better-agenda-inbox-file "Tasks")
             (function ,(lambda ()
-                         (let ((deadline (org-better-agenda--read-timestamp nil "Deadline: "))
-                               (scheduled (org-better-agenda--read-timestamp nil "Scheduled: ")))
-                           (concat "* TODO %?\nDEADLINE: " deadline
-                                   " SCHEDULED: " scheduled "\n")))))
+                         (org-better-agenda--capture-task "DEADLINE" "SCHEDULED"))))
            ("e" "Event" entry
             (file+headline ,org-better-agenda-inbox-file "Events")
             (function ,(lambda ()

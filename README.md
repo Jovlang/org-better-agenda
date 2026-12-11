@@ -92,8 +92,6 @@ Org before opening your files, for example:
       '((sequence "TODO(t)" "NEXT(n)" "WAITING(w)" "SOMEDAY(s)" "|" "DONE(d)")))
 ```
 
-The recommended capture templates create `TODO` tasks.
-
 ## Customization
 
 Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
@@ -175,7 +173,7 @@ It provides:
 
 | Key | Description |
 |---|---|
-| `t` | Someday task |
+| `t` | Undated task |
 | `d` | Task with deadline |
 | `s` | Scheduled task |
 | `b` | Scheduled task with deadline |
@@ -183,6 +181,9 @@ It provides:
 | `w` | Weekly event |
 | `m` | Monthly event |
 | `y` | Yearly event |
+
+Task templates prompt for `TODO`, `NEXT`, `WAITING`, `SOMEDAY`, or `DONE`, with
+`TODO` as the default. Templates with planning dates prompt for the status first.
 
 Captured entries go to the file set by `org-better-agenda-inbox-file` (default: `~/inbox.org`), which is also added to `org-agenda-files`. Set it before loading the recommended config to use a different path:
 
