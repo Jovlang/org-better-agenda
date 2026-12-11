@@ -39,7 +39,7 @@ PROMPT overrides the minibuffer prompt string."
 (add-to-list 'org-agenda-files org-better-agenda-inbox-file)
 
 (dolist (template
-         `(("t" "Someday task" entry
+         `(("t" "Task" entry
             (file+headline ,org-better-agenda-inbox-file "Tasks")
             "* TODO %?\n")
            ("d" "Task with deadline" entry
