@@ -145,7 +145,7 @@ the buffer is not killed out from under the marker during BODY."
                 (org-better-agenda)
                 (with-current-buffer org-agenda-buffer-name
                   (should (string-match-p
-                           (regexp-quote (org-better-agenda--str 'someday-header))
+                           (regexp-quote (org-better-agenda--str 'undated-header))
                            (buffer-string)))
                   (should (string-match-p "Ordinary task" (buffer-string))))
                 (with-current-buffer (get-file-buffer file)
@@ -156,7 +156,7 @@ the buffer is not killed out from under the marker during BODY."
                 (with-current-buffer org-agenda-buffer-name
                   (org-agenda-redo-all)
                   (should-not (string-match-p
-                               (regexp-quote (org-better-agenda--str 'someday-header))
+                               (regexp-quote (org-better-agenda--str 'undated-header))
                                (buffer-string)))
                   (should-not (string-match-p "Ordinary task" (buffer-string)))
                   (should (string-match-p "Pending reply" (buffer-string)))
@@ -608,8 +608,10 @@ the buffer is not killed out from under the marker during BODY."
   (let ((org-better-agenda-language 'en))
     (should (equal (org-better-agenda--str 'deadline-label)  "Deadline"))
     (should (equal (org-better-agenda--str 'scheduled-label) "Scheduled"))
-    (should (equal (org-better-agenda--str 'must-do-header)  "Must do"))
-    (should (equal (org-better-agenda--str 'someday-header)  "When I have time"))
+    (should (equal (org-better-agenda--str 'deadline-header)  "Must do"))
+    (should (equal (org-better-agenda--str 'undated-header)  "When I have time"))
+    (should (equal (org-better-agenda--str 'waiting-header) "When the universe has time"))
+    (should (equal (org-better-agenda--str 'someday-header) "When I feel like it"))
     (should (equal (org-better-agenda--str 'view-title)      "Tasks"))))
 
 (ert-deftest ora/str/norwegian-keys ()
@@ -617,8 +619,8 @@ the buffer is not killed out from under the marker during BODY."
   (let ((org-better-agenda-language 'no))
     (should (equal (org-better-agenda--str 'deadline-label)  "Frist"))
     (should (equal (org-better-agenda--str 'scheduled-label) "Planlagt"))
-    (should (equal (org-better-agenda--str 'must-do-header)  "Må gjøres"))
-    (should (equal (org-better-agenda--str 'someday-header)  "Når jeg har tid"))
+    (should (equal (org-better-agenda--str 'deadline-header)  "Må gjøres"))
+    (should (equal (org-better-agenda--str 'undated-header)  "Når jeg har tid"))
     (should (equal (org-better-agenda--str 'view-title)      "Oppgaver"))))
 
 (ert-deftest ora/str/german-keys ()
@@ -626,8 +628,8 @@ the buffer is not killed out from under the marker during BODY."
   (let ((org-better-agenda-language 'de))
     (should (equal (org-better-agenda--str 'deadline-label)  "Frist"))
     (should (equal (org-better-agenda--str 'scheduled-label) "Geplant"))
-    (should (equal (org-better-agenda--str 'must-do-header)  "Zu erledigen"))
-    (should (equal (org-better-agenda--str 'someday-header)  "Wenn ich Zeit habe"))
+    (should (equal (org-better-agenda--str 'deadline-header)  "Zu erledigen"))
+    (should (equal (org-better-agenda--str 'undated-header)  "Wenn ich Zeit habe"))
     (should (equal (org-better-agenda--str 'view-title)      "Aufgaben"))))
 
 ;;; org-better-agenda-format-date-header

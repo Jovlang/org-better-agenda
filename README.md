@@ -20,8 +20,7 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 
 ## Requirements
 
-- Emacs 28.1+
-- [Org mode](https://orgmode.org/) 9.5+
+- Emacs 28.1+ with its bundled Org mode
 - Optional: [org-modern](https://github.com/minad/org-modern) for additional styling
 
 ## Installation

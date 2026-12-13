@@ -5,13 +5,13 @@
 ;; Assisted-by: Codex:GPT-6.2
 ;; Version: 0.1.0
 ;; URL: https://github.com/Jovlang/org-better-agenda
-;; Package-Requires: ((emacs "28.1") (org "9.5"))
+;; Package-Requires: ((emacs "28.1"))
 ;; Keywords: outlines, calendar
 
 ;;; Commentary:
 ;; Custom agenda view with opinionated sorting and highlighting.
 ;; Multilingual support (currently English, Norwegian, Italian, German).
-;; Requires org and org-agenda.  Integrates with org-modern if available.
+;; Uses the Org mode bundled with Emacs.  Integrates with org-modern if available.
 
 ;;; Code:
 
@@ -41,10 +41,10 @@
            (scheduled-today   . "Scheduled: ")
            (scheduled-past    . "Sched.%2dx: ")
            (now-label         . "now")
-           (must-do-header    . "Must do")
-           (someday-header    . "When I have time")
+           (deadline-header   . "Must do")
+           (undated-header    . "When I have time")
            (waiting-header    . "When the universe has time")
-           (someday-list-header    . "When I feel like it")
+           (someday-header    . "When I feel like it")
            (view-title        . "Tasks")))
     (no . ((months        . ["" "januar" "februar" "mars" "april" "mai" "juni"
                               "juli" "august" "september" "oktober" "november" "desember"])
@@ -58,10 +58,10 @@
            (scheduled-today   . "Planlagt:  ")
            (scheduled-past    . "Plan.%2dx: ")
            (now-label         . "nå")
-           (must-do-header    . "Må gjøres")
-           (someday-header    . "Når jeg har tid")
+           (deadline-header   . "Må gjøres")
+           (undated-header    . "Når jeg har tid")
            (waiting-header    . "Når universet har tid")
-           (someday-list-header    . "Når jeg har lyst")
+           (someday-header    . "Når jeg har lyst")
            (view-title        . "Oppgaver")))
     (it . ((months        . ["" "gennaio" "febbraio" "marzo" "aprile" "maggio" "giugno"
                               "luglio" "agosto" "settembre" "ottobre" "novembre" "dicembre"])
@@ -75,10 +75,10 @@
            (scheduled-today   . "Pianif.:   ")
            (scheduled-past    . "Pian.%2dx: ")
            (now-label         . "adesso")
-           (must-do-header    . "Da fare")
-           (someday-header    . "Quando ho tempo")
+           (deadline-header   . "Da fare")
+           (undated-header    . "Quando ho tempo")
            (waiting-header    . "Quando l’universo ha tempo")
-           (someday-list-header    . "Quando ne ho voglia")
+           (someday-header    . "Quando ne ho voglia")
            (view-title        . "Attività")))
     (de . ((months        . ["" "Januar" "Februar" "März" "April" "Mai" "Juni"
                               "Juli" "August" "September" "Oktober" "November" "Dezember"])
@@ -92,10 +92,10 @@
            (scheduled-today   . "Geplant:   ")
            (scheduled-past    . "Gep.%2dx:  ")
            (now-label         . "jetzt")
-           (must-do-header    . "Zu erledigen")
-           (someday-header    . "Wenn ich Zeit habe")
+           (deadline-header   . "Zu erledigen")
+           (undated-header    . "Wenn ich Zeit habe")
            (waiting-header    . "Wenn das Universum Zeit hat")
-           (someday-list-header    . "Wenn ich Lust habe")
+           (someday-header    . "Wenn ich Lust habe")
            (view-title        . "Aufgaben"))))
   "Per-language string table for org-better-agenda.
 Each entry is a cons of a language symbol and an alist of string keys.
@@ -103,8 +103,8 @@ Users can add new languages or override existing ones by customizing this
 variable.  Required keys: months (vector of 13 strings, index 0 unused),
 day-names (vector of 7 strings, Sunday first), deadline-label,
 scheduled-label, deadline-today, deadline-future, deadline-past,
-scheduled-today, scheduled-past, now-label, must-do-header,
-someday-header, waiting-header, someday-list-header, view-title."
+scheduled-today, scheduled-past, now-label, deadline-header,
+undated-header, waiting-header, someday-header, view-title."
   :type 'alist
   :group 'org-better-agenda)
 
@@ -522,10 +522,13 @@ RENDERER is a function followed by its arguments."
     (put-text-property (point-min) (1+ (point-min))
                        'org-better-agenda-view t)))
 
-;; "Must do": unfinished entries with a DEADLINE, with or without a TODO keyword.
-;; "When I have time": tasks without dates, excluding WAITING and SOMEDAY.
-;; "When the universe has time": all WAITING tasks.
-;; "When I feel like it": all SOMEDAY tasks, in the final section.
+;; Agenda task sections:
+;; - Deadlines: unfinished entries with a deadline, excluding WAITING.
+;;   Includes overdue deadlines and future deadlines within the configured horizon.
+;; - Undated: tasks without deadlines, scheduled dates, or active timestamps,
+;;   excluding WAITING and SOMEDAY.
+;; - Waiting: tasks with the WAITING state.
+;; - Someday: tasks with the SOMEDAY state.
 (defun org-better-agenda--build-command ()
   "Return the \"g\" agenda command spec for the current language."
   `("g" ,(org-better-agenda--str 'view-title)
@@ -541,7 +544,7 @@ RENDERER is a function followed by its arguments."
          `((org-better-agenda--nonempty-block
             (list #'org-tags-view current-prefix-arg "+DEADLINE<>\"\"")
             ((org-agenda-overriding-header
-              ,(org-better-agenda--str 'must-do-header))
+              ,(org-better-agenda--str 'deadline-header))
              (org-agenda-skip-function
               #'org-better-agenda--skip-deadline-entry)
              (org-agenda-cmp-user-defined
@@ -551,7 +554,7 @@ RENDERER is a function followed by its arguments."
      (org-better-agenda--nonempty-block
       '(org-tags-view (4) "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY")
       ((org-agenda-overriding-header
-        ,(org-better-agenda--str 'someday-header))
+        ,(org-better-agenda--str 'undated-header))
        (org-agenda-cmp-user-defined
         #'org-better-agenda-cmp-todo-state)
        (org-agenda-sorting-strategy
@@ -565,7 +568,7 @@ RENDERER is a function followed by its arguments."
      ,@(when org-better-agenda-show-someday
          `((org-better-agenda--nonempty-block '(org-tags-view (4) "/!SOMEDAY")
             ((org-agenda-overriding-header
-              ,(org-better-agenda--str 'someday-list-header))
+              ,(org-better-agenda--str 'someday-header))
              (org-agenda-sorting-strategy
               '(priority-down category-keep))))))
      (org-better-agenda--finish-view nil))
