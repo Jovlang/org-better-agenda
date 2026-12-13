@@ -621,7 +621,20 @@ the buffer is not killed out from under the marker during BODY."
     (should (equal (org-better-agenda--str 'scheduled-label) "Planlagt"))
     (should (equal (org-better-agenda--str 'deadline-header)  "Må gjøres"))
     (should (equal (org-better-agenda--str 'undated-header)  "Når jeg har tid"))
+    (should (equal (org-better-agenda--str 'waiting-header) "Når universet har tid"))
+    (should (equal (org-better-agenda--str 'someday-header) "Når jeg har lyst"))
     (should (equal (org-better-agenda--str 'view-title)      "Oppgaver"))))
+
+(ert-deftest ora/str/italian-keys ()
+  "Check key labels and section headings for the Italian locale."
+  (let ((org-better-agenda-language 'it))
+    (should (equal (org-better-agenda--str 'deadline-label) "Scadenza"))
+    (should (equal (org-better-agenda--str 'scheduled-label) "Pianificato"))
+    (should (equal (org-better-agenda--str 'deadline-header) "Da fare"))
+    (should (equal (org-better-agenda--str 'undated-header) "Quando ho tempo"))
+    (should (equal (org-better-agenda--str 'waiting-header) "Quando l’universo ha tempo"))
+    (should (equal (org-better-agenda--str 'someday-header) "Quando ne ho voglia"))
+    (should (equal (org-better-agenda--str 'view-title) "Attività"))))
 
 (ert-deftest ora/str/german-keys ()
   "All expected keys are present for the German locale."
@@ -630,6 +643,8 @@ the buffer is not killed out from under the marker during BODY."
     (should (equal (org-better-agenda--str 'scheduled-label) "Geplant"))
     (should (equal (org-better-agenda--str 'deadline-header)  "Zu erledigen"))
     (should (equal (org-better-agenda--str 'undated-header)  "Wenn ich Zeit habe"))
+    (should (equal (org-better-agenda--str 'waiting-header) "Wenn das Universum Zeit hat"))
+    (should (equal (org-better-agenda--str 'someday-header) "Wenn ich Lust habe"))
     (should (equal (org-better-agenda--str 'view-title)      "Aufgaben"))))
 
 ;;; org-better-agenda-format-date-header
