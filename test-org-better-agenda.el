@@ -279,6 +279,31 @@ the buffer is not killed out from under the marker during BODY."
         (kill-buffer (get-file-buffer file)))
       (delete-file file))))
 
+(ert-deftest ora/deadlines/ignore-scheduled-order ()
+  "An earlier scheduled date must not outrank an earlier deadline."
+  (let ((file (make-temp-file "ora-order-" nil ".org"))
+        (org-agenda-buffer-name "*ora-order-test*")
+        (org-better-agenda-language 'no)
+        (org-better-agenda-show-upcoming-deadlines t))
+    (unwind-protect
+        (progn
+          (with-temp-file file
+            (insert "* TODO Later\nSCHEDULED: " (format-time-string "<%Y-%m-%d>" (time-add nil (days-to-time 1)))
+                    " DEADLINE: " (format-time-string "<%Y-%m-%d>" (time-add nil (days-to-time 17)))
+                    "\n* TODO Sooner\nDEADLINE: " (format-time-string "<%Y-%m-%d>" (time-add nil (days-to-time 3))) "\n"))
+          (let ((org-agenda-files (list file)))
+            (org-better-agenda)
+            (with-current-buffer org-agenda-buffer-name
+              (goto-char (point-min))
+              (search-forward "Må gjøres")
+              (should (search-forward "Sooner" nil t))
+              (should (search-forward "Later" nil t)))))
+      (when (get-buffer org-agenda-buffer-name)
+        (kill-buffer org-agenda-buffer-name))
+      (when (get-file-buffer file)
+        (kill-buffer (get-file-buffer file)))
+      (delete-file file))))
+
 (ert-deftest ora/calendar/deadline-without-todo ()
   "A heading without a TODO keyword appears on its deadline date."
   (let ((file (make-temp-file "ora-calendar-" nil ".org"))

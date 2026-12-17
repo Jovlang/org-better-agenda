@@ -7,7 +7,7 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 ## Features
 
 - **30-day agenda** starting today, with all-day events sorted before timed entries; the recommended config binds `V` to cycle through 7, 14, and 30 days
-- **"Must do" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by the earlier of their scheduled date and deadline
+- **"Must do" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by deadline, earliest first
 - **"When I have time" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING` and `SOMEDAY`; `NEXT` tasks sort first
 - **"When the universe has time" section** — all `WAITING` tasks, including dated ones
 - **"When I feel like it" section** — all `SOMEDAY` tasks, in the final section

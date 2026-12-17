@@ -547,10 +547,8 @@ RENDERER is a function followed by its arguments."
               ,(org-better-agenda--str 'deadline-header))
              (org-agenda-skip-function
               #'org-better-agenda--skip-deadline-entry)
-             (org-agenda-cmp-user-defined
-              #'org-better-agenda-cmp-earliest-date)
              (org-agenda-sorting-strategy
-              '(user-defined-up priority-down category-keep))))))
+              '(deadline-up priority-down category-keep))))))
      (org-better-agenda--nonempty-block
       '(org-tags-view (4) "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY")
       ((org-agenda-overriding-header
