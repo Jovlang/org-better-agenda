@@ -116,7 +116,7 @@ the buffer is not killed out from under the marker during BODY."
               (should (string-prefix-p "Commitments\n" agenda))
               (should (string-match-p "Read notes" agenda))
               (should-not (string-match-p
-                           "Deadlines\\|Waiting for\\|Possibilities\\|^─"
+                           "Deadlines\\|Waiting for\\|Someday/Maybe\\|^─"
                            agenda)))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
@@ -311,7 +311,7 @@ the buffer is not killed out from under the marker during BODY."
           (let ((org-agenda-files (list file)))
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "Possibilities" (buffer-string)))
+              (should (string-match-p "Someday/Maybe" (buffer-string)))
               (should (string-match-p "Learn pottery" (buffer-string)))
               (should (string-match-p "Learn weaving" (buffer-string)))
               (call-interactively #'org-better-agenda-toggle-maybe))
@@ -319,14 +319,14 @@ the buffer is not killed out from under the marker during BODY."
             ;; The registered dispatcher must also respect the hidden state.
             (org-agenda nil "g")
             (with-current-buffer org-agenda-buffer-name
-              (should-not (string-match-p "Possibilities\\|Learn pottery\\|Learn weaving"
+              (should-not (string-match-p "Someday/Maybe\\|Learn pottery\\|Learn weaving"
                                           (buffer-string)))
               (should (string-match-p "Ordinary task" (buffer-string)))
               (should (string-match-p "Pending reply" (buffer-string)))
               (call-interactively #'org-better-agenda-toggle-maybe))
             (should org-better-agenda-show-maybe)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "Possibilities" (buffer-string)))
+              (should (string-match-p "Someday/Maybe" (buffer-string)))
               (should (string-match-p "Learn pottery" (buffer-string)))
               (should (string-match-p "Learn weaving" (buffer-string))))))
       (when (get-buffer org-agenda-buffer-name)
@@ -692,7 +692,7 @@ the buffer is not killed out from under the marker during BODY."
     (should (equal (org-better-agenda--str 'deadline-header)  "Deadlines"))
     (should (equal (org-better-agenda--str 'undated-header)  "Commitments"))
     (should (equal (org-better-agenda--str 'waiting-header) "Waiting for"))
-    (should (equal (org-better-agenda--str 'someday-header) "Possibilities"))
+    (should (equal (org-better-agenda--str 'someday-header) "Someday/Maybe"))
     (should (equal (org-better-agenda--str 'view-title)      "Tasks"))))
 
 (ert-deftest ora/str/norwegian-keys ()

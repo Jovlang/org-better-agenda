@@ -44,7 +44,7 @@
            (deadline-header   . "Deadlines")
            (undated-header    . "Commitments")
            (waiting-header    . "Waiting for")
-           (someday-header    . "Possibilities")
+           (someday-header    . "Someday/Maybe")
            (view-title        . "Tasks")))
     (no . ((months        . ["" "januar" "februar" "mars" "april" "mai" "juni"
                               "juli" "august" "september" "oktober" "november" "desember"])
@@ -141,7 +141,7 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
 (defvaralias 'org-better-agenda-show-someday 'org-better-agenda-show-maybe)
 
 (defcustom org-better-agenda-show-maybe t
-  "Whether to show the Possibilities section of MAYBE and SOMEDAY tasks."
+  "Whether to show the Someday/Maybe section of MAYBE and SOMEDAY tasks."
   :type 'boolean
   :group 'org-better-agenda)
 
@@ -497,7 +497,7 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda))
 
 (defun org-better-agenda-toggle-maybe ()
-  "Toggle the Possibilities section and refresh the agenda."
+  "Toggle the Someday/Maybe section and refresh the agenda."
   (interactive)
   (setq org-better-agenda-show-maybe
         (not org-better-agenda-show-maybe))
@@ -539,7 +539,7 @@ RENDERER is a function followed by its arguments."
 ;; - Undated: tasks without deadlines, scheduled dates, or active timestamps,
 ;;   excluding WAITING, MAYBE, and SOMEDAY.
 ;; - Waiting: tasks with the WAITING state.
-;; - Possibilities: tasks with the MAYBE or SOMEDAY state.
+;; - Someday/Maybe: tasks with the MAYBE or SOMEDAY state.
 (defun org-better-agenda--build-command ()
   "Return the \"g\" agenda command spec for the current language."
   `("g" ,(org-better-agenda--str 'view-title)

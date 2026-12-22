@@ -10,7 +10,7 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 - **"Deadlines" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by deadline, earliest first
 - **"Commitments" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING`, `SOMEDAY`, and `MAYBE`. `NEXT` tasks sort first
 - **"Waiting for" section** — all `WAITING` tasks, including dated ones
-- **"Possibilities" section** — all `SOMEDAY` and `MAYBE` tasks, including dated ones
+- **"Someday/Maybe" section** — all `SOMEDAY` and `MAYBE` tasks, including dated ones
 - Deadline countdowns such as `7d` or `-2d`, colored by urgency: up to 7 days (including overdue), 8–14 days, 15–90 days, and more than 90 days
 - Custom faces for timed entries, all-day events, deadline dates, and scheduled dates
 - Hides empty calendar dates and omits any agenda section with no entries
@@ -106,7 +106,7 @@ Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
 | `org-better-agenda-span` | `30` | Calendar span in days; `V` cycles through 7, 14, and 30 |
 | `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Deadlines" section; hiding it leaves calendar deadlines visible |
 | `org-better-agenda-show-waiting` | `t` | Show the "Waiting for" section of `WAITING` tasks |
-| `org-better-agenda-show-maybe` | `t` | Show the "Possibilities" section for `SOMEDAY` and `MAYBE` |
+| `org-better-agenda-show-maybe` | `t` | Show the "Someday/Maybe" section for `SOMEDAY` and `MAYBE` |
 | `org-better-agenda-hide-tags` | `t` | Hide tags in this view |
 | `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Deadlines"; `nil` shows all deadlines, and overdue deadlines remain visible |
 | `org-better-agenda-language` | `'en` | Language for section headings, dates, and agenda labels |
@@ -206,7 +206,7 @@ All bindings below are installed by the recommended config in
 |---|---|
 | `V` | Cycle the calendar span through 7, 14, and 30 days |
 | `W` | Toggle the Waiting for section |
-| `S` | Toggle the Possibilities section |
+| `S` | Toggle the Someday/Maybe section |
 | `d` | Set deadline (`org-agenda-deadline`) |
 | `s` | Schedule (`org-agenda-schedule`) |
 | `e` | Change timestamp at point (`org-agenda-date-prompt`) |
@@ -223,7 +223,7 @@ Use `W` or `M-x org-better-agenda-toggle-waiting` to toggle the `WAITING`
 section. Set `org-better-agenda-show-waiting` to `nil` to hide it by default.
 Dated `WAITING` entries still appear in the calendar.
 
-Use `S` or `M-x org-better-agenda-toggle-maybe` to toggle "Possibilities".
+Use `S` or `M-x org-better-agenda-toggle-maybe` to toggle "Someday/Maybe".
 Set `org-better-agenda-show-maybe` to `nil` to hide it by default.
 The aliases `org-better-agenda-toggle-someday` and
 `org-better-agenda-show-someday` control the same section.
