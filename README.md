@@ -7,10 +7,10 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 ## Features
 
 - **30-day agenda** starting today, with all-day events sorted before timed entries; the recommended config binds `V` to cycle through 7, 14, and 30 days
-- **"Must do" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by deadline, earliest first
-- **"When I have time" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING` and `SOMEDAY`; `NEXT` tasks sort first
-- **"When the universe has time" section** — all `WAITING` tasks, including dated ones
-- **"When I feel like it" section** — all `SOMEDAY` tasks, in the final section
+- **"Deadlines" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by deadline, earliest first
+- **"Commitments" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING`, `MAYBE`, and legacy `SOMEDAY`; `NEXT` tasks sort first
+- **"Waiting for" section** — all `WAITING` tasks, including dated ones
+- **"Possibilities" section** — all `MAYBE` tasks, in the final section. Existing `SOMEDAY` tasks also appear here when that keyword is still configured
 - Deadline countdowns such as `7d` or `-2d`, colored by urgency: up to 7 days (including overdue), 8–14 days, 15–90 days, and more than 90 days
 - Custom faces for timed entries, all-day events, deadline dates, and scheduled dates
 - Hides empty calendar dates and omits any agenda section with no entries
@@ -83,12 +83,12 @@ Or bind it to a key:
 ### Task states
 
 The package recognizes the literal TODO keywords `NEXT`, `WAITING`, and
-`SOMEDAY`, but does not define them. To use those states, configure them in
+`MAYBE`, but does not define them. To use those states, configure them in
 Org before opening your files, for example:
 
 ```emacs-lisp
 (setq org-todo-keywords
-      '((sequence "TODO(t)" "NEXT(n)" "WAITING(w)" "SOMEDAY(s)" "|" "DONE(d)")))
+      '((sequence "TODO(t)" "NEXT(n)" "WAITING(w)" "MAYBE(s)" "|" "DONE(d)")))
 ```
 
 ## Customization
@@ -98,11 +98,11 @@ Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
 | Variable | Default | Effect |
 |---|---|---|
 | `org-better-agenda-span` | `30` | Calendar span in days; `V` cycles through 7, 14, and 30 |
-| `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Must do" section; hiding it leaves calendar deadlines visible |
-| `org-better-agenda-show-waiting` | `t` | Show the "When the universe has time" section of `WAITING` tasks |
-| `org-better-agenda-show-someday` | `t` | Show the "When I feel like it" section of `SOMEDAY` tasks |
+| `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Deadlines" section; hiding it leaves calendar deadlines visible |
+| `org-better-agenda-show-waiting` | `t` | Show the "Waiting for" section of `WAITING` tasks |
+| `org-better-agenda-show-maybe` | `t` | Show the "Possibilities" section of `MAYBE` tasks |
 | `org-better-agenda-hide-tags` | `t` | Hide tags in this view |
-| `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Must do"; `nil` shows all deadlines, and overdue deadlines remain visible |
+| `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Deadlines"; `nil` shows all deadlines, and overdue deadlines remain visible |
 | `org-better-agenda-language` | `'en` | Language for section headings, dates, and agenda labels |
 
 For example:
@@ -181,7 +181,7 @@ It provides:
 | `m` | Monthly event |
 | `y` | Yearly event |
 
-Task templates prompt for `TODO`, `NEXT`, `WAITING`, `SOMEDAY`, or `DONE`, with
+Task templates prompt for `TODO`, `NEXT`, `WAITING`, `MAYBE`, or `DONE`, with
 `TODO` as the default. Templates with planning dates prompt for the status first.
 
 Captured entries go to the file set by `org-better-agenda-inbox-file` (default: `~/inbox.org`), which is also added to `org-agenda-files`. Set it before loading the recommended config to use a different path:
@@ -198,14 +198,14 @@ All bindings below are installed by the recommended config in
 | Key | Command |
 |---|---|
 | `V` | Cycle the calendar span through 7, 14, and 30 days |
-| `W` | Toggle the Waiting (When the universe has time) section |
-| `S` | Toggle the someday (When I feel like it) section |
+| `W` | Toggle the Waiting for section |
+| `S` | Toggle the Possibilities section |
 | `d` | Set deadline (`org-agenda-deadline`) |
 | `s` | Schedule (`org-agenda-schedule`) |
 | `e` | Change timestamp at point (`org-agenda-date-prompt`) |
 | `,` | Set tags (`org-agenda-set-tags`) |
 | `T` | Toggle tag display |
-| `D` | Toggle the upcoming deadlines (Must do) section |
+| `D` | Toggle the upcoming deadlines (Deadlines) section |
 | `L` | Cycle through available languages |
 
 You can also run `M-x org-better-agenda-toggle-upcoming-deadlines`.
@@ -216,8 +216,8 @@ Use `W` or `M-x org-better-agenda-toggle-waiting` to toggle the `WAITING`
 section. Set `org-better-agenda-show-waiting` to `nil` to hide it by default.
 Dated `WAITING` entries still appear in the calendar.
 
-Use `S` or `M-x org-better-agenda-toggle-someday` to toggle the `SOMEDAY`
-section. Set `org-better-agenda-show-someday` to `nil` to hide it by default.
+Use `S` or `M-x org-better-agenda-toggle-maybe` to toggle the `MAYBE`
+section. Set `org-better-agenda-show-maybe` to `nil` to hide it by default.
 
 ### Colors
 

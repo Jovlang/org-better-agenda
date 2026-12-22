@@ -34,7 +34,7 @@ PROMPT overrides the minibuffer prompt string."
 (defun org-better-agenda--capture-task (&rest fields)
   "Prompt for a task status and dates for the Org planning FIELDS."
   (let* ((status (completing-read "Task status: "
-                                  '("TODO" "NEXT" "WAITING" "SOMEDAY" "DONE")
+                                  '("TODO" "NEXT" "WAITING" "MAYBE" "DONE")
                                   nil t nil nil "TODO"))
          (planning
           (mapconcat (lambda (field)
@@ -91,7 +91,7 @@ PROMPT overrides the minibuffer prompt string."
 
 (define-key org-agenda-mode-map (kbd "V") #'org-better-agenda-cycle-span)
 (define-key org-agenda-mode-map (kbd "W") #'org-better-agenda-toggle-waiting)
-(define-key org-agenda-mode-map (kbd "S") #'org-better-agenda-toggle-someday)
+(define-key org-agenda-mode-map (kbd "S") #'org-better-agenda-toggle-maybe)
 (define-key org-agenda-mode-map (kbd ",") #'org-agenda-set-tags)
 (define-key org-agenda-mode-map (kbd "d") #'org-agenda-deadline)
 (define-key org-agenda-mode-map (kbd "s") #'org-agenda-schedule)

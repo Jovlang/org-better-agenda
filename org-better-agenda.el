@@ -41,10 +41,10 @@
            (scheduled-today   . "Scheduled: ")
            (scheduled-past    . "Sched.%2dx: ")
            (now-label         . "now")
-           (deadline-header   . "Must do")
-           (undated-header    . "When I have time")
-           (waiting-header    . "When the universe has time")
-           (someday-header    . "When I feel like it")
+           (deadline-header   . "Deadlines")
+           (undated-header    . "Commitments")
+           (waiting-header    . "Waiting for")
+           (someday-header    . "Possibilities")
            (view-title        . "Tasks")))
     (no . ((months        . ["" "januar" "februar" "mars" "april" "mai" "juni"
                               "juli" "august" "september" "oktober" "november" "desember"])
@@ -58,10 +58,10 @@
            (scheduled-today   . "Planlagt:  ")
            (scheduled-past    . "Plan.%2dx: ")
            (now-label         . "nå")
-           (deadline-header   . "Må gjøres")
-           (undated-header    . "Når jeg har tid")
-           (waiting-header    . "Når universet har tid")
-           (someday-header    . "Når jeg har lyst")
+           (deadline-header   . "Frister")
+           (undated-header    . "Forpliktelser")
+           (waiting-header    . "Venter")
+           (someday-header    . "Muligheter")
            (view-title        . "Oppgaver")))
     (it . ((months        . ["" "gennaio" "febbraio" "marzo" "aprile" "maggio" "giugno"
                               "luglio" "agosto" "settembre" "ottobre" "novembre" "dicembre"])
@@ -75,10 +75,10 @@
            (scheduled-today   . "Pianif.:   ")
            (scheduled-past    . "Pian.%2dx: ")
            (now-label         . "adesso")
-           (deadline-header   . "Da fare")
-           (undated-header    . "Quando ho tempo")
-           (waiting-header    . "Quando l’universo ha tempo")
-           (someday-header    . "Quando ne ho voglia")
+           (deadline-header   . "Scadenze")
+           (undated-header    . "Impegni")
+           (waiting-header    . "In attesa")
+           (someday-header    . "Possibilità")
            (view-title        . "Attività")))
     (de . ((months        . ["" "Januar" "Februar" "März" "April" "Mai" "Juni"
                               "Juli" "August" "September" "Oktober" "November" "Dezember"])
@@ -92,10 +92,10 @@
            (scheduled-today   . "Geplant:   ")
            (scheduled-past    . "Gep.%2dx:  ")
            (now-label         . "jetzt")
-           (deadline-header   . "Zu erledigen")
-           (undated-header    . "Wenn ich Zeit habe")
-           (waiting-header    . "Wenn das Universum Zeit hat")
-           (someday-header    . "Wenn ich Lust habe")
+           (deadline-header   . "Fristen")
+           (undated-header    . "Verpflichtungen")
+           (waiting-header    . "Warten auf")
+           (someday-header    . "Möglichkeiten")
            (view-title        . "Aufgaben"))))
   "Per-language string table for org-better-agenda.
 Each entry is a cons of a language symbol and an alist of string keys.
@@ -129,17 +129,20 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
   :group 'org-better-agenda)
 
 (defcustom org-better-agenda-show-upcoming-deadlines t
-  "Whether to show the Must do section of upcoming and overdue deadlines."
+  "Whether to show the Deadlines section of upcoming and overdue deadlines."
   :type 'boolean
   :group 'org-better-agenda)
 
 (defcustom org-better-agenda-show-waiting t
-  "Whether to show the When the universe has time section of WAITING tasks."
+  "Whether to show the Waiting section of WAITING tasks."
   :type 'boolean
   :group 'org-better-agenda)
 
-(defcustom org-better-agenda-show-someday t
-  "Whether to show the When I feel like it section of SOMEDAY tasks."
+(define-obsolete-variable-alias 'org-better-agenda-show-someday
+  'org-better-agenda-show-maybe "0.1.0")
+
+(defcustom org-better-agenda-show-maybe t
+  "Whether to show the Possibilities section of MAYBE and SOMEDAY tasks."
   :type 'boolean
   :group 'org-better-agenda)
 
@@ -149,7 +152,7 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
   :group 'org-better-agenda)
 
 (defcustom org-better-agenda-must-do-deadline-days 365
-  "Maximum days ahead to show deadline items in the Must do section.
+  "Maximum days ahead to show deadline items in the Deadlines section.
 Overdue deadlines are still shown.  Set to nil to show all deadlines."
   :type '(choice (const :tag "No limit" nil)
                  (integer :tag "Days"))
@@ -190,7 +193,7 @@ Returns nil on any parse error so a bad timestamp never breaks the agenda."
     (point)))
 
 (defun org-better-agenda--skip-distant-deadline ()
-  "Skip current entry when its DEADLINE is beyond the Must do deadline limit."
+  "Skip current entry when its DEADLINE is beyond the Deadlines deadline limit."
   (let ((deadline (org-entry-get nil "DEADLINE"))
         (limit org-better-agenda-must-do-deadline-days))
     (when (and deadline limit)
@@ -199,7 +202,7 @@ Returns nil on any parse error so a bad timestamp never breaks the agenda."
           (org-better-agenda--skip-current-subtree))))))
 
 (defun org-better-agenda--skip-deadline-entry ()
-  "Skip completed or WAITING entries and deadlines beyond the Must do limit."
+  "Skip completed or WAITING entries and deadlines beyond the Deadlines limit."
   (if (or (org-entry-is-done-p)
           (equal (org-get-todo-state) "WAITING"))
       (org-better-agenda--skip-current-subtree)
@@ -307,11 +310,11 @@ DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
      (t -1))))
 
 (defun org-better-agenda-cmp-todo-state (a b)
-  "Sort NEXT first and SOMEDAY last among TODO entries A and B."
+  "Sort NEXT first and MAYBE last among TODO entries A and B."
   (let* ((rank (lambda (entry)
                  (pcase (get-text-property 0 'todo-state entry)
                    ("NEXT" 0)
-                   ("SOMEDAY" 2)
+                   ((or "MAYBE" "SOMEDAY") 2)
                    (_ 1))))
          (ra (funcall rank a))
          (rb (funcall rank b)))
@@ -412,7 +415,7 @@ Uses the `time-of-day' text property rather than layout heuristics."
                            'face 'org-better-agenda-scheduled-date-face)))))
 
 (defun org-better-agenda-highlight-days-left ()
-  "Color Must do countdowns by urgency, using grey over 90 days away."
+  "Color Deadlines countdowns by urgency, using grey over 90 days away."
   (save-excursion
     (goto-char (point-min))
     (while (re-search-forward "\\( *\\(-?[0-9]+\\)d\\)\\b" nil t)
@@ -464,7 +467,7 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (message "Agenda span: %d days" org-better-agenda-span))
 
 (defun org-better-agenda-toggle-upcoming-deadlines ()
-  "Toggle the Must do deadlines section and refresh the agenda."
+  "Toggle the Deadlines deadlines section and refresh the agenda."
   (interactive)
   (setq org-better-agenda-show-upcoming-deadlines
         (not org-better-agenda-show-upcoming-deadlines))
@@ -487,13 +490,16 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda-setup)
   (org-better-agenda))
 
-(defun org-better-agenda-toggle-someday ()
-  "Toggle the SOMEDAY section and refresh the agenda."
+(defun org-better-agenda-toggle-maybe ()
+  "Toggle the MAYBE section and refresh the agenda."
   (interactive)
-  (setq org-better-agenda-show-someday
-        (not org-better-agenda-show-someday))
+  (setq org-better-agenda-show-maybe
+        (not org-better-agenda-show-maybe))
   (org-better-agenda-setup)
   (org-better-agenda))
+
+(define-obsolete-function-alias 'org-better-agenda-toggle-someday
+  #'org-better-agenda-toggle-maybe "0.1.0")
 
 ;;; Custom commands
 
@@ -526,9 +532,9 @@ RENDERER is a function followed by its arguments."
 ;; - Deadlines: unfinished entries with a deadline, excluding WAITING.
 ;;   Includes overdue deadlines and future deadlines within the configured horizon.
 ;; - Undated: tasks without deadlines, scheduled dates, or active timestamps,
-;;   excluding WAITING and SOMEDAY.
+;;   excluding WAITING, MAYBE, and legacy SOMEDAY.
 ;; - Waiting: tasks with the WAITING state.
-;; - Someday: tasks with the SOMEDAY state.
+;; - Possibilities: tasks with the MAYBE or legacy SOMEDAY state.
 (defun org-better-agenda--build-command ()
   "Return the \"g\" agenda command spec for the current language."
   `("g" ,(org-better-agenda--str 'view-title)
@@ -550,7 +556,7 @@ RENDERER is a function followed by its arguments."
              (org-agenda-sorting-strategy
               '(deadline-up priority-down category-keep))))))
      (org-better-agenda--nonempty-block
-      '(org-tags-view (4) "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-SOMEDAY")
+      '(org-tags-view (4) "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-MAYBE-SOMEDAY")
       ((org-agenda-overriding-header
         ,(org-better-agenda--str 'undated-header))
        (org-agenda-cmp-user-defined
@@ -563,8 +569,8 @@ RENDERER is a function followed by its arguments."
               ,(org-better-agenda--str 'waiting-header))
              (org-agenda-sorting-strategy
               '(priority-down category-keep))))))
-     ,@(when org-better-agenda-show-someday
-         `((org-better-agenda--nonempty-block '(org-tags-view (4) "/!SOMEDAY")
+     ,@(when org-better-agenda-show-maybe
+         `((org-better-agenda--nonempty-block '(org-tags-view (4) "/!MAYBE|SOMEDAY")
             ((org-agenda-overriding-header
               ,(org-better-agenda--str 'someday-header))
              (org-agenda-sorting-strategy

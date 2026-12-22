@@ -101,7 +101,7 @@ the buffer is not killed out from under the marker during BODY."
         (org-agenda-buffer-name "*ora-empty-test*")
         (org-better-agenda-language 'en)
         (org-better-agenda-show-upcoming-deadlines t)
-        (org-better-agenda-show-someday t))
+        (org-better-agenda-show-maybe t))
     (unwind-protect
         (progn
           (org-better-agenda)
@@ -113,10 +113,10 @@ the buffer is not killed out from under the marker during BODY."
           (with-current-buffer org-agenda-buffer-name
             (org-agenda-redo-all)
             (let ((agenda (buffer-string)))
-              (should (string-prefix-p "When I have time\n" agenda))
+              (should (string-prefix-p "Commitments\n" agenda))
               (should (string-match-p "Read notes" agenda))
               (should-not (string-match-p
-                           "Must do\\|When the universe has time\\|When I feel like it\\|^─"
+                           "Deadlines\\|Waiting for\\|Possibilities\\|^─"
                            agenda)))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
@@ -133,14 +133,14 @@ the buffer is not killed out from under the marker during BODY."
             (org-agenda-finalize-hook nil)
             (org-better-agenda-language language)
             (org-better-agenda-show-upcoming-deadlines show-deadlines)
-            (org-better-agenda-show-someday t))
+            (org-better-agenda-show-maybe t))
         (unwind-protect
             (progn
               (with-temp-file file
-                (insert "#+TODO: TODO WAITING SOMEDAY | DONE\n"
+                (insert "#+TODO: TODO WAITING MAYBE | DONE\n"
                         "* TODO Ordinary task\n"
                         "* WAITING Pending reply\n"
-                        "* SOMEDAY Learn pottery\n"))
+                        "* MAYBE Learn pottery\n"))
               (let ((org-agenda-files (list file)))
                 (org-better-agenda)
                 (with-current-buffer org-agenda-buffer-name
@@ -194,7 +194,7 @@ the buffer is not killed out from under the marker during BODY."
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
               (goto-char (point-min))
-              (search-forward "Must do")
+              (search-forward "Deadlines")
               (let ((section (buffer-substring-no-properties (point) (point-max))))
                 (should (string-match-p "Plain deadline" section))
                 (should (string-match-p "Open deadline" section))
@@ -223,55 +223,57 @@ the buffer is not killed out from under the marker during BODY."
           (let ((org-agenda-files (list file)))
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "Must do" (buffer-string))))
+              (should (string-match-p "Deadlines" (buffer-string))))
             (org-better-agenda-toggle-upcoming-deadlines)
             (should-not org-better-agenda-show-upcoming-deadlines)
             (with-current-buffer org-agenda-buffer-name
-              (should-not (string-match-p "Must do" (buffer-string)))
+              (should-not (string-match-p "Deadlines" (buffer-string)))
               (should (string-match-p "Submit application" (buffer-string)))
-              (should (string-match-p "When I have time" (buffer-string))))
+              (should (string-match-p "Commitments" (buffer-string))))
             (org-better-agenda-toggle-upcoming-deadlines)
             (should org-better-agenda-show-upcoming-deadlines)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "Must do" (buffer-string))))))
+              (should (string-match-p "Deadlines" (buffer-string))))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
       (when (get-file-buffer file)
         (kill-buffer (get-file-buffer file)))
       (delete-file file))))
 
-(ert-deftest ora/someday/toggle-visibility ()
-  "Toggling hides and restores SOMEDAY tasks without hiding other sections."
-  (let ((file (make-temp-file "ora-someday-" nil ".org"))
-        (org-agenda-buffer-name "*ora-someday-test*")
+(ert-deftest ora/maybe/toggle-visibility ()
+  "Toggling hides and restores MAYBE tasks without hiding other sections."
+  (let ((file (make-temp-file "ora-maybe-" nil ".org"))
+        (org-agenda-buffer-name "*ora-maybe-test*")
         (org-better-agenda-language 'en)
-        (org-better-agenda-show-someday t)
+        (org-better-agenda-show-maybe t)
         (org-agenda-custom-commands nil))
     (unwind-protect
         (progn
           (with-temp-file file
-            (insert "#+TODO: TODO WAITING SOMEDAY | DONE\n"
+            (insert "#+TODO: TODO WAITING MAYBE SOMEDAY | DONE\n"
                     "* TODO Ordinary task\n"
                     "* WAITING Pending reply\n"
-                    "* SOMEDAY Learn pottery\n"))
+                    "* MAYBE Learn pottery\n"
+                    "* SOMEDAY Learn weaving\n"))
           (let ((org-agenda-files (list file)))
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "When I feel like it" (buffer-string)))
+              (should (string-match-p "Possibilities" (buffer-string)))
               (should (string-match-p "Learn pottery" (buffer-string)))
-              (call-interactively #'org-better-agenda-toggle-someday))
-            (should-not org-better-agenda-show-someday)
+              (should (string-match-p "Learn weaving" (buffer-string)))
+              (call-interactively #'org-better-agenda-toggle-maybe))
+            (should-not org-better-agenda-show-maybe)
             ;; The registered dispatcher must also respect the hidden state.
             (org-agenda nil "g")
             (with-current-buffer org-agenda-buffer-name
-              (should-not (string-match-p "When I feel like it\\|Learn pottery"
+              (should-not (string-match-p "Possibilities\\|Learn pottery\\|Learn weaving"
                                           (buffer-string)))
               (should (string-match-p "Ordinary task" (buffer-string)))
               (should (string-match-p "Pending reply" (buffer-string)))
-              (call-interactively #'org-better-agenda-toggle-someday))
-            (should org-better-agenda-show-someday)
+              (call-interactively #'org-better-agenda-toggle-maybe))
+            (should org-better-agenda-show-maybe)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "When I feel like it" (buffer-string)))
+              (should (string-match-p "Possibilities" (buffer-string)))
               (should (string-match-p "Learn pottery" (buffer-string))))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
@@ -295,7 +297,7 @@ the buffer is not killed out from under the marker during BODY."
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
               (goto-char (point-min))
-              (search-forward "Må gjøres")
+              (search-forward "Frister")
               (should (search-forward "Sooner" nil t))
               (should (search-forward "Later" nil t)))))
       (when (get-buffer org-agenda-buffer-name)
@@ -348,7 +350,7 @@ the buffer is not killed out from under the marker during BODY."
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
               (goto-char (point-min))
-              (re-search-forward "^Når universet har tid$")
+              (re-search-forward "^Venter$")
               (should-not (string-match-p "Global list of TODO items"
                                           (buffer-string)))
               (let ((before (buffer-substring-no-properties (point-min)
@@ -633,10 +635,10 @@ the buffer is not killed out from under the marker during BODY."
   (let ((org-better-agenda-language 'en))
     (should (equal (org-better-agenda--str 'deadline-label)  "Deadline"))
     (should (equal (org-better-agenda--str 'scheduled-label) "Scheduled"))
-    (should (equal (org-better-agenda--str 'deadline-header)  "Must do"))
-    (should (equal (org-better-agenda--str 'undated-header)  "When I have time"))
-    (should (equal (org-better-agenda--str 'waiting-header) "When the universe has time"))
-    (should (equal (org-better-agenda--str 'someday-header) "When I feel like it"))
+    (should (equal (org-better-agenda--str 'deadline-header)  "Deadlines"))
+    (should (equal (org-better-agenda--str 'undated-header)  "Commitments"))
+    (should (equal (org-better-agenda--str 'waiting-header) "Waiting for"))
+    (should (equal (org-better-agenda--str 'someday-header) "Possibilities"))
     (should (equal (org-better-agenda--str 'view-title)      "Tasks"))))
 
 (ert-deftest ora/str/norwegian-keys ()
@@ -644,10 +646,10 @@ the buffer is not killed out from under the marker during BODY."
   (let ((org-better-agenda-language 'no))
     (should (equal (org-better-agenda--str 'deadline-label)  "Frist"))
     (should (equal (org-better-agenda--str 'scheduled-label) "Planlagt"))
-    (should (equal (org-better-agenda--str 'deadline-header)  "Må gjøres"))
-    (should (equal (org-better-agenda--str 'undated-header)  "Når jeg har tid"))
-    (should (equal (org-better-agenda--str 'waiting-header) "Når universet har tid"))
-    (should (equal (org-better-agenda--str 'someday-header) "Når jeg har lyst"))
+    (should (equal (org-better-agenda--str 'deadline-header)  "Frister"))
+    (should (equal (org-better-agenda--str 'undated-header)  "Forpliktelser"))
+    (should (equal (org-better-agenda--str 'waiting-header) "Venter"))
+    (should (equal (org-better-agenda--str 'someday-header) "Muligheter"))
     (should (equal (org-better-agenda--str 'view-title)      "Oppgaver"))))
 
 (ert-deftest ora/str/italian-keys ()
@@ -655,10 +657,10 @@ the buffer is not killed out from under the marker during BODY."
   (let ((org-better-agenda-language 'it))
     (should (equal (org-better-agenda--str 'deadline-label) "Scadenza"))
     (should (equal (org-better-agenda--str 'scheduled-label) "Pianificato"))
-    (should (equal (org-better-agenda--str 'deadline-header) "Da fare"))
-    (should (equal (org-better-agenda--str 'undated-header) "Quando ho tempo"))
-    (should (equal (org-better-agenda--str 'waiting-header) "Quando l’universo ha tempo"))
-    (should (equal (org-better-agenda--str 'someday-header) "Quando ne ho voglia"))
+    (should (equal (org-better-agenda--str 'deadline-header) "Scadenze"))
+    (should (equal (org-better-agenda--str 'undated-header) "Impegni"))
+    (should (equal (org-better-agenda--str 'waiting-header) "In attesa"))
+    (should (equal (org-better-agenda--str 'someday-header) "Possibilità"))
     (should (equal (org-better-agenda--str 'view-title) "Attività"))))
 
 (ert-deftest ora/str/german-keys ()
@@ -666,10 +668,10 @@ the buffer is not killed out from under the marker during BODY."
   (let ((org-better-agenda-language 'de))
     (should (equal (org-better-agenda--str 'deadline-label)  "Frist"))
     (should (equal (org-better-agenda--str 'scheduled-label) "Geplant"))
-    (should (equal (org-better-agenda--str 'deadline-header)  "Zu erledigen"))
-    (should (equal (org-better-agenda--str 'undated-header)  "Wenn ich Zeit habe"))
-    (should (equal (org-better-agenda--str 'waiting-header) "Wenn das Universum Zeit hat"))
-    (should (equal (org-better-agenda--str 'someday-header) "Wenn ich Lust habe"))
+    (should (equal (org-better-agenda--str 'deadline-header)  "Fristen"))
+    (should (equal (org-better-agenda--str 'undated-header)  "Verpflichtungen"))
+    (should (equal (org-better-agenda--str 'waiting-header) "Warten auf"))
+    (should (equal (org-better-agenda--str 'someday-header) "Möglichkeiten"))
     (should (equal (org-better-agenda--str 'view-title)      "Aufgaben"))))
 
 ;;; org-better-agenda-format-date-header
