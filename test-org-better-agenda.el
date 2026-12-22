@@ -240,8 +240,61 @@ the buffer is not killed out from under the marker during BODY."
         (kill-buffer (get-file-buffer file)))
       (delete-file file))))
 
+(defun ora-test--check-possibilities (&rest keywords)
+  "Check grouping, deadlines and keyword faces for configured KEYWORDS."
+  (let* ((org-todo-keywords `((sequence "TODO" ,@keywords "|" "DONE")))
+         (org-todo-keyword-faces '(("SOMEDAY" . "orange") ("MAYBE" . "blue")))
+         (file (make-temp-file "ora-possibilities-" nil ".org"))
+         (org-agenda-files (list file))
+         (org-agenda-buffer-name "*ora-possibilities-test*")
+         (org-better-agenda-language 'no)
+         (org-better-agenda-show-upcoming-deadlines t)
+         (org-better-agenda-show-maybe t))
+    (unwind-protect
+        (progn
+          (with-temp-file file
+            (insert "* TODO Ordinary task\n* SOMEDAY Weave\n* MAYBE Paint\n")
+            (dolist (keyword keywords)
+              (insert "* " keyword " Apply\nDEADLINE: "
+                      (format-time-string "<%Y-%m-%d>") "\n")))
+          (org-better-agenda)
+          (with-current-buffer org-agenda-buffer-name
+            (goto-char (point-min))
+            (should (= 1 (count-matches "^Muligheter$")))
+            (let* ((deadlines (search-forward "Frister\n"))
+                   (commitments (search-forward "Forpliktelser\n"))
+                   (possibilities (search-forward "Muligheter\n")))
+              (should (equal (count-matches "Weave\\|Paint" (point-min) (point-max))
+                             (length keywords)))
+              (dolist (keyword keywords)
+                (let ((due (concat keyword " Apply")))
+                  (should (= 1 (count-matches due (point-min) deadlines)))
+                  (should (= 1 (count-matches due deadlines commitments)))
+                  (should (= 0 (count-matches keyword commitments possibilities)))
+                  (should (= 1 (count-matches due possibilities)))
+                  (should (= 1 (count-matches (concat keyword " \\(Weave\\|Paint\\)")
+                                              possibilities))))
+                (goto-char (point-min))
+                (while (search-forward keyword nil t)
+                  (should (equal (get-text-property (match-beginning 0) 'face)
+                                 (org-get-todo-face keyword))))))))
+      (when (get-buffer org-agenda-buffer-name)
+        (kill-buffer org-agenda-buffer-name))
+      (when (get-file-buffer file)
+        (kill-buffer (get-file-buffer file)))
+      (delete-file file))))
+
+(ert-deftest ora/possibilities/someday-only ()
+  (ora-test--check-possibilities "SOMEDAY"))
+
+(ert-deftest ora/possibilities/maybe-only ()
+  (ora-test--check-possibilities "MAYBE"))
+
+(ert-deftest ora/possibilities/both ()
+  (ora-test--check-possibilities "SOMEDAY" "MAYBE"))
+
 (ert-deftest ora/maybe/toggle-visibility ()
-  "Toggling hides and restores MAYBE tasks without hiding other sections."
+  "Toggling hides and restores both possibilities without hiding other sections."
   (let ((file (make-temp-file "ora-maybe-" nil ".org"))
         (org-agenda-buffer-name "*ora-maybe-test*")
         (org-better-agenda-language 'en)
@@ -274,7 +327,8 @@ the buffer is not killed out from under the marker during BODY."
             (should org-better-agenda-show-maybe)
             (with-current-buffer org-agenda-buffer-name
               (should (string-match-p "Possibilities" (buffer-string)))
-              (should (string-match-p "Learn pottery" (buffer-string))))))
+              (should (string-match-p "Learn pottery" (buffer-string)))
+              (should (string-match-p "Learn weaving" (buffer-string))))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
       (when (get-file-buffer file)

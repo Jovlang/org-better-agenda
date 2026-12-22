@@ -31,11 +31,17 @@ PROMPT overrides the minibuffer prompt string."
             (if repeater (concat " " repeater) "")
             ">")))
 
+(defcustom org-better-agenda-inbox-file "~/inbox.org"
+  "Path to the org inbox file used by the recommended capture templates."
+  :type 'file
+  :group 'org-better-agenda)
+
 (defun org-better-agenda--capture-task (&rest fields)
   "Prompt for a task status and dates for the Org planning FIELDS."
-  (let* ((status (completing-read "Task status: "
-                                  '("TODO" "NEXT" "WAITING" "MAYBE" "DONE")
-                                  nil t nil nil "TODO"))
+  (let* ((keywords (with-current-buffer (org-capture-target-buffer org-better-agenda-inbox-file)
+                     org-todo-keywords-1))
+         (status (completing-read "Task status: " keywords nil t nil nil
+                                  (if (member "TODO" keywords) "TODO" (car keywords))))
          (planning
           (mapconcat (lambda (field)
                        (concat field ": "
@@ -43,11 +49,6 @@ PROMPT overrides the minibuffer prompt string."
                                 nil (concat (capitalize field) ": "))))
                      fields " ")))
     (concat "* " status " %?\n" (when fields (concat planning "\n")))))
-
-(defcustom org-better-agenda-inbox-file "~/inbox.org"
-  "Path to the org inbox file used by the recommended capture templates."
-  :type 'file
-  :group 'org-better-agenda)
 
 (add-to-list 'org-agenda-files org-better-agenda-inbox-file)
 

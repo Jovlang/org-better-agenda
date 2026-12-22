@@ -138,8 +138,7 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
   :type 'boolean
   :group 'org-better-agenda)
 
-(define-obsolete-variable-alias 'org-better-agenda-show-someday
-  'org-better-agenda-show-maybe "0.1.0")
+(defvaralias 'org-better-agenda-show-someday 'org-better-agenda-show-maybe)
 
 (defcustom org-better-agenda-show-maybe t
   "Whether to show the Possibilities section of MAYBE and SOMEDAY tasks."
@@ -310,7 +309,7 @@ DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
      (t -1))))
 
 (defun org-better-agenda-cmp-todo-state (a b)
-  "Sort NEXT first and MAYBE last among TODO entries A and B."
+  "Sort NEXT first and SOMEDAY and MAYBE last among TODO entries A and B."
   (let* ((rank (lambda (entry)
                  (pcase (get-text-property 0 'todo-state entry)
                    ("NEXT" 0)
@@ -389,8 +388,15 @@ Uses the `time-of-day' text property rather than layout heuristics."
         (when (and (eq (get-text-property bol 'org-agenda-type) 'agenda)
                    (null (get-text-property bol 'time-of-day))
                    (get-text-property bol 'org-marker))
-          (put-text-property bol (line-end-position)
-                             'face 'org-better-agenda-allday-face)))
+          (let ((state (get-text-property bol 'todo-state))
+                (end (line-end-position)))
+            ;; Leave Org's keyword face intact between the prefix and title.
+            (when (and state (not (equal org-agenda-todo-keyword-format ""))
+                       (search-forward (format org-agenda-todo-keyword-format state)
+                                       end t))
+              (put-text-property bol (match-beginning 0)
+                                 'face 'org-better-agenda-allday-face))
+            (put-text-property (point) end 'face 'org-better-agenda-allday-face))))
       (forward-line 1))))
 
 (defun org-better-agenda-highlight-date-info ()
@@ -491,15 +497,14 @@ Uses the `time-of-day' text property rather than layout heuristics."
   (org-better-agenda))
 
 (defun org-better-agenda-toggle-maybe ()
-  "Toggle the MAYBE section and refresh the agenda."
+  "Toggle the Possibilities section and refresh the agenda."
   (interactive)
   (setq org-better-agenda-show-maybe
         (not org-better-agenda-show-maybe))
   (org-better-agenda-setup)
   (org-better-agenda))
 
-(define-obsolete-function-alias 'org-better-agenda-toggle-someday
-  #'org-better-agenda-toggle-maybe "0.1.0")
+(defalias 'org-better-agenda-toggle-someday #'org-better-agenda-toggle-maybe)
 
 ;;; Custom commands
 
@@ -532,9 +537,9 @@ RENDERER is a function followed by its arguments."
 ;; - Deadlines: unfinished entries with a deadline, excluding WAITING.
 ;;   Includes overdue deadlines and future deadlines within the configured horizon.
 ;; - Undated: tasks without deadlines, scheduled dates, or active timestamps,
-;;   excluding WAITING, MAYBE, and legacy SOMEDAY.
+;;   excluding WAITING, MAYBE, and SOMEDAY.
 ;; - Waiting: tasks with the WAITING state.
-;; - Possibilities: tasks with the MAYBE or legacy SOMEDAY state.
+;; - Possibilities: tasks with the MAYBE or SOMEDAY state.
 (defun org-better-agenda--build-command ()
   "Return the \"g\" agenda command spec for the current language."
   `("g" ,(org-better-agenda--str 'view-title)
