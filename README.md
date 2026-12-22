@@ -8,9 +8,9 @@ Emacs package providing a custom `org-agenda` view with opinionated sorting and 
 
 - **30-day agenda** starting today, with all-day events sorted before timed entries; the recommended config binds `V` to cycle through 7, 14, and 30 days
 - **"Deadlines" section** — unfinished entries with deadlines, including headings without a TODO keyword; excludes `WAITING`. Shows overdue deadlines and deadlines within the next 365 days, sorted by deadline, earliest first
-- **"Commitments" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING`, `SOMEDAY`, and `MAYBE`. `NEXT` tasks sort first
+- **"Commitments" section** — tasks without deadlines, scheduled dates, or active timestamps, excluding `WAITING`, `SOMEDAY`, `MAYBE`, and `SOMEDAY/MAYBE`. `NEXT` tasks sort first
 - **"Waiting for" section** — all `WAITING` tasks, including dated ones
-- **"Someday/Maybe" section** — all `SOMEDAY` and `MAYBE` tasks, including dated ones
+- **"Someday/Maybe" section** — all `SOMEDAY`, `MAYBE`, and `SOMEDAY/MAYBE` tasks, including dated ones
 - Deadline countdowns such as `7d` or `-2d`, colored by urgency: up to 7 days (including overdue), 8–14 days, 15–90 days, and more than 90 days
 - Custom faces for timed entries, all-day events, deadline dates, and scheduled dates
 - Hides empty calendar dates and omits any agenda section with no entries
@@ -82,19 +82,20 @@ Or bind it to a key:
 
 ### Task states
 
-Use `SOMEDAY`, `MAYBE`, or both for possibilities. They are equally supported
-and share one section ("Muligheter" in Norwegian). The same calendar and
-deadline rules apply to both. Each task keeps its original keyword and the
-color you set in `org-todo-keyword-faces`. No changes to Org files are needed.
+Use `SOMEDAY`, `MAYBE`, or the single keyword `SOMEDAY/MAYBE` in any combination.
+All three share the "Someday/Maybe" section ("Muligheter" in Norwegian).
+Hiding this section leaves dated tasks in the calendar and eligible deadlines
+in "Deadlines". Each task keeps its original keyword and the color you set in
+`org-todo-keyword-faces`. No changes to Org files are needed.
 
 Org determines which keywords are available. Configure `org-todo-keywords`
-before opening your files. This example enables both choices alongside
-`NEXT` and `WAITING`. Omit either `"SOMEDAY(s)"` or `"MAYBE(m)"` to use just one.
+before opening your files. This example enables all three alongside
+`NEXT` and `WAITING`. Omit any keywords you don't use.
 
 ```emacs-lisp
 (setq org-todo-keywords
       '((sequence "TODO(t)" "NEXT(n)" "WAITING(w)"
-                  "SOMEDAY(s)" "MAYBE(m)" "|" "DONE(d)")))
+                  "SOMEDAY(s)" "MAYBE(m)" "SOMEDAY/MAYBE(p)" "|" "DONE(d)")))
 ```
 
 ## Customization
@@ -106,7 +107,7 @@ Use `M-x customize-group RET org-better-agenda RET`, or set these variables:
 | `org-better-agenda-span` | `30` | Calendar span in days; `V` cycles through 7, 14, and 30 |
 | `org-better-agenda-show-upcoming-deadlines` | `t` | Show the "Deadlines" section; hiding it leaves calendar deadlines visible |
 | `org-better-agenda-show-waiting` | `t` | Show the "Waiting for" section of `WAITING` tasks |
-| `org-better-agenda-show-maybe` | `t` | Show the "Someday/Maybe" section for `SOMEDAY` and `MAYBE` |
+| `org-better-agenda-show-maybe` | `t` | Show the "Someday/Maybe" section for `SOMEDAY`, `MAYBE`, and `SOMEDAY/MAYBE` |
 | `org-better-agenda-hide-tags` | `t` | Hide tags in this view |
 | `org-better-agenda-must-do-deadline-days` | `365` | Maximum days ahead in "Deadlines"; `nil` shows all deadlines, and overdue deadlines remain visible |
 | `org-better-agenda-language` | `'en` | Language for section headings, dates, and agenda labels |

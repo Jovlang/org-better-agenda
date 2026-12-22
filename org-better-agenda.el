@@ -141,7 +141,7 @@ After changing this interactively, call `org-better-agenda-setup' to apply."
 (defvaralias 'org-better-agenda-show-someday 'org-better-agenda-show-maybe)
 
 (defcustom org-better-agenda-show-maybe t
-  "Whether to show the Someday/Maybe section of MAYBE and SOMEDAY tasks."
+  "Whether to show the section for SOMEDAY, MAYBE and SOMEDAY/MAYBE tasks."
   :type 'boolean
   :group 'org-better-agenda)
 
@@ -260,6 +260,10 @@ DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
 
 ;;; Sorting
 
+(defconst org-better-agenda--possibility-keywords
+  '("SOMEDAY" "MAYBE" "SOMEDAY/MAYBE")
+  "TODO keywords grouped in the Someday/Maybe section.")
+
 (defun org-better-agenda-entry-earliest-date ()
   "Return earliest of DEADLINE and SCHEDULED for current entry, or nil."
   (let* ((deadline (org-entry-get nil "DEADLINE"))
@@ -309,12 +313,12 @@ DATE is a calendar list (MONTH DAY YEAR).  Mirrors the layout of
      (t -1))))
 
 (defun org-better-agenda-cmp-todo-state (a b)
-  "Sort NEXT first and SOMEDAY and MAYBE last among TODO entries A and B."
+  "Sort NEXT first and possibilities last among TODO entries A and B."
   (let* ((rank (lambda (entry)
-                 (pcase (get-text-property 0 'todo-state entry)
-                   ("NEXT" 0)
-                   ((or "MAYBE" "SOMEDAY") 2)
-                   (_ 1))))
+                 (let ((state (get-text-property 0 'todo-state entry)))
+                   (cond ((equal state "NEXT") 0)
+                         ((member state org-better-agenda--possibility-keywords) 2)
+                         (t 1)))))
          (ra (funcall rank a))
          (rb (funcall rank b)))
     (cond
@@ -508,6 +512,13 @@ Uses the `time-of-day' text property rather than layout heuristics."
 
 ;;; Custom commands
 
+;; Org treats "/" as a separator in /! filters.  Quoted TODO property
+;; values match the entire keyword, including a literal slash.
+(defconst org-better-agenda--possibility-terms
+  (mapcar (lambda (keyword) (format "TODO=%S" keyword))
+          org-better-agenda--possibility-keywords)
+  "Org match terms for including or excluding possibilities.")
+
 (defun org-better-agenda--nonempty-block (renderer)
   "Run RENDERER, retaining any nonempty agenda block.
 RENDERER is a function followed by its arguments."
@@ -537,9 +548,9 @@ RENDERER is a function followed by its arguments."
 ;; - Deadlines: unfinished entries with a deadline, excluding WAITING.
 ;;   Includes overdue deadlines and future deadlines within the configured horizon.
 ;; - Undated: tasks without deadlines, scheduled dates, or active timestamps,
-;;   excluding WAITING, MAYBE, and SOMEDAY.
+;;   excluding WAITING and possibilities.
 ;; - Waiting: tasks with the WAITING state.
-;; - Someday/Maybe: tasks with the MAYBE or SOMEDAY state.
+;; - Someday/Maybe: all possibilities, including dated tasks.
 (defun org-better-agenda--build-command ()
   "Return the \"g\" agenda command spec for the current language."
   `("g" ,(org-better-agenda--str 'view-title)
@@ -561,7 +572,10 @@ RENDERER is a function followed by its arguments."
              (org-agenda-sorting-strategy
               '(deadline-up priority-down category-keep))))))
      (org-better-agenda--nonempty-block
-      '(org-tags-view (4) "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"/!-WAITING-MAYBE-SOMEDAY")
+      '(org-tags-view (4)
+        ,(concat "-DEADLINE<>\"\"-SCHEDULED<>\"\"-TIMESTAMP<>\"\"-"
+                 (string-join org-better-agenda--possibility-terms "-")
+                 "/!-WAITING"))
       ((org-agenda-overriding-header
         ,(org-better-agenda--str 'undated-header))
        (org-agenda-cmp-user-defined
@@ -575,7 +589,8 @@ RENDERER is a function followed by its arguments."
              (org-agenda-sorting-strategy
               '(priority-down category-keep))))))
      ,@(when org-better-agenda-show-maybe
-         `((org-better-agenda--nonempty-block '(org-tags-view (4) "/!MAYBE|SOMEDAY")
+         `((org-better-agenda--nonempty-block
+            '(org-tags-view (4) ,(string-join org-better-agenda--possibility-terms "|"))
             ((org-agenda-overriding-header
               ,(org-better-agenda--str 'someday-header))
              (org-agenda-sorting-strategy

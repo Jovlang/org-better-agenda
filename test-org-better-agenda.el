@@ -243,20 +243,26 @@ the buffer is not killed out from under the marker during BODY."
 (defun ora-test--check-possibilities (&rest keywords)
   "Check grouping, deadlines and keyword faces for configured KEYWORDS."
   (let* ((org-todo-keywords `((sequence "TODO" ,@keywords "|" "DONE")))
-         (org-todo-keyword-faces '(("SOMEDAY" . "orange") ("MAYBE" . "blue")))
+         (org-todo-keyword-faces '(("SOMEDAY" . "orange") ("MAYBE" . "blue")
+                                   ("SOMEDAY/MAYBE" . "green")))
          (file (make-temp-file "ora-possibilities-" nil ".org"))
          (org-agenda-files (list file))
          (org-agenda-buffer-name "*ora-possibilities-test*")
          (org-better-agenda-language 'no)
          (org-better-agenda-show-upcoming-deadlines t)
+         (org-better-agenda-must-do-deadline-days 30)
          (org-better-agenda-show-maybe t))
     (unwind-protect
         (progn
           (with-temp-file file
-            (insert "* TODO Ordinary task\n* SOMEDAY Weave\n* MAYBE Paint\n")
+            (insert "* TODO Ordinary task\n* SOMEDAY Weave\n* MAYBE Paint\n"
+                    "* SOMEDAY/MAYBE Draw\n")
             (dolist (keyword keywords)
               (insert "* " keyword " Apply\nDEADLINE: "
-                      (format-time-string "<%Y-%m-%d>") "\n")))
+                      (format-time-string "<%Y-%m-%d>") "\n"
+                      "* " keyword " Exhibit\nDEADLINE: "
+                      (format-time-string "<%Y-%m-%d>" (time-add nil (days-to-time 60)))
+                      "\n")))
           (org-better-agenda)
           (with-current-buffer org-agenda-buffer-name
             (goto-char (point-min))
@@ -264,20 +270,27 @@ the buffer is not killed out from under the marker during BODY."
             (let* ((deadlines (search-forward "Frister\n"))
                    (commitments (search-forward "Forpliktelser\n"))
                    (possibilities (search-forward "Muligheter\n")))
-              (should (equal (count-matches "Weave\\|Paint" (point-min) (point-max))
+              (should (equal (count-matches "Weave\\|Paint\\|Draw" (point-min) (point-max))
                              (length keywords)))
               (dolist (keyword keywords)
-                (let ((due (concat keyword " Apply")))
+                ;; Match whole keywords so MAYBE cannot match SOMEDAY/MAYBE.
+                (let* ((state (concat " " keyword " "))
+                       (due (concat state "Apply"))
+                       (distant (concat state "Exhibit")))
                   (should (= 1 (count-matches due (point-min) deadlines)))
                   (should (= 1 (count-matches due deadlines commitments)))
-                  (should (= 0 (count-matches keyword commitments possibilities)))
+                  (should (= 0 (count-matches state commitments possibilities)))
                   (should (= 1 (count-matches due possibilities)))
-                  (should (= 1 (count-matches (concat keyword " \\(Weave\\|Paint\\)")
-                                              possibilities))))
-                (goto-char (point-min))
-                (while (search-forward keyword nil t)
-                  (should (equal (get-text-property (match-beginning 0) 'face)
-                                 (org-get-todo-face keyword))))))))
+                  (should (= 0 (count-matches distant deadlines commitments)))
+                  (should (= 1 (count-matches distant possibilities)))
+                  (should (= 1 (count-matches (concat state "\\(Weave\\|Paint\\|Draw\\)")
+                                              possibilities)))
+                  (goto-char (point-min))
+                  (while (search-forward state nil t)
+                    (should (equal (get-text-property (line-beginning-position) 'todo-state)
+                                   keyword))
+                    (should (equal (get-text-property (1+ (match-beginning 0)) 'face)
+                                   (org-get-todo-face keyword)))))))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
       (when (get-file-buffer file)
@@ -293,42 +306,64 @@ the buffer is not killed out from under the marker during BODY."
 (ert-deftest ora/possibilities/both ()
   (ora-test--check-possibilities "SOMEDAY" "MAYBE"))
 
+(ert-deftest ora/possibilities/literal-only ()
+  (ora-test--check-possibilities "SOMEDAY/MAYBE"))
+
+(ert-deftest ora/possibilities/all-three ()
+  (ora-test--check-possibilities "SOMEDAY" "MAYBE" "SOMEDAY/MAYBE"))
+
+(ert-deftest ora/possibilities/same-sort-rank ()
+  (let ((todo (propertize "Task" 'todo-state "TODO"))
+        (literal (propertize "Task" 'todo-state "SOMEDAY/MAYBE")))
+    (should (= 1 (org-better-agenda-cmp-todo-state literal todo)))
+    (dolist (keyword '("SOMEDAY" "MAYBE"))
+      (should-not (org-better-agenda-cmp-todo-state
+                   literal (propertize "Task" 'todo-state keyword))))))
+
 (ert-deftest ora/maybe/toggle-visibility ()
-  "Toggling hides and restores both possibilities without hiding other sections."
+  "Toggling hides all possibilities but keeps calendar and deadline entries."
   (let ((file (make-temp-file "ora-maybe-" nil ".org"))
         (org-agenda-buffer-name "*ora-maybe-test*")
         (org-better-agenda-language 'en)
+        (org-better-agenda-show-upcoming-deadlines t)
         (org-better-agenda-show-maybe t)
         (org-agenda-custom-commands nil))
     (unwind-protect
         (progn
           (with-temp-file file
-            (insert "#+TODO: TODO WAITING MAYBE SOMEDAY | DONE\n"
+            (insert "#+TODO: TODO WAITING MAYBE SOMEDAY SOMEDAY/MAYBE LATER/MAYBE | DONE\n"
                     "* TODO Ordinary task\n"
+                    "* LATER/MAYBE Other task\n"
                     "* WAITING Pending reply\n"
                     "* MAYBE Learn pottery\n"
-                    "* SOMEDAY Learn weaving\n"))
+                    "* SOMEDAY Learn weaving\n"
+                    "* SOMEDAY/MAYBE Learn drawing\n"
+                    "* SOMEDAY/MAYBE Apply\nDEADLINE: "
+                    (format-time-string "<%Y-%m-%d>") "\n"))
           (let ((org-agenda-files (list file)))
             (org-better-agenda)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "Someday/Maybe" (buffer-string)))
+              (should (string-match-p "^Someday/Maybe$" (buffer-string)))
               (should (string-match-p "Learn pottery" (buffer-string)))
               (should (string-match-p "Learn weaving" (buffer-string)))
+              (should (string-match-p "SOMEDAY/MAYBE Learn drawing" (buffer-string)))
               (call-interactively #'org-better-agenda-toggle-maybe))
             (should-not org-better-agenda-show-maybe)
             ;; The registered dispatcher must also respect the hidden state.
             (org-agenda nil "g")
             (with-current-buffer org-agenda-buffer-name
-              (should-not (string-match-p "Someday/Maybe\\|Learn pottery\\|Learn weaving"
-                                          (buffer-string)))
+              (should-not (string-match-p "^Someday/Maybe$\\|Learn " (buffer-string)))
+              (should (= 2 (count-matches "SOMEDAY/MAYBE Apply" (point-min) (point-max))))
               (should (string-match-p "Ordinary task" (buffer-string)))
+              (should (string-match-p "LATER/MAYBE Other task" (buffer-string)))
               (should (string-match-p "Pending reply" (buffer-string)))
               (call-interactively #'org-better-agenda-toggle-maybe))
             (should org-better-agenda-show-maybe)
             (with-current-buffer org-agenda-buffer-name
-              (should (string-match-p "Someday/Maybe" (buffer-string)))
+              (should (string-match-p "^Someday/Maybe$" (buffer-string)))
               (should (string-match-p "Learn pottery" (buffer-string)))
-              (should (string-match-p "Learn weaving" (buffer-string))))))
+              (should (string-match-p "Learn weaving" (buffer-string)))
+              (should (string-match-p "SOMEDAY/MAYBE Learn drawing" (buffer-string))))))
       (when (get-buffer org-agenda-buffer-name)
         (kill-buffer org-agenda-buffer-name))
       (when (get-file-buffer file)
